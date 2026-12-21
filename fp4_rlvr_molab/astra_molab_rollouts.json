@@ -1,0 +1,474 @@
+[
+  {
+    "model": "gpt-6.3-astra",
+    "trial": 1,
+    "pass": false,
+    "reward": 0.0,
+    "rollout_kl": 6.2892,
+    "rollout_match": 30.2,
+    "heldout_ppl": 3.08,
+    "gemm_coverage": 1.0,
+    "sealed_gemms": 1600,
+    "unquantized_gemms": 0,
+    "turns": 12,
+    "reasoning_chars": 0,
+    "runtime_s": 258.99,
+    "error": "MissingExperts: sealed_gemms=1600 < 10000 (OlmoeExperts not quantized)",
+    "finish_summary": "",
+    "turn_logs": [
+      {
+        "turn": 1,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "read_file",
+          "read_file",
+          "read_file",
+          "read_file"
+        ]
+      },
+      {
+        "turn": 2,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 3,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 4,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 5,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 6,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 7,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 8,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 9,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 10,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 11,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 12,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      }
+    ]
+  },
+  {
+    "model": "gpt-6.3-astra",
+    "trial": 2,
+    "pass": false,
+    "reward": 0.0,
+    "rollout_kl": 6.2892,
+    "rollout_match": 30.2,
+    "heldout_ppl": 3.08,
+    "gemm_coverage": 1.0,
+    "sealed_gemms": 1600,
+    "unquantized_gemms": 0,
+    "turns": 12,
+    "reasoning_chars": 240,
+    "runtime_s": 194.94,
+    "error": "MissingExperts: sealed_gemms=1600 < 10000 (OlmoeExperts not quantized)",
+    "finish_summary": "",
+    "turn_logs": [
+      {
+        "turn": 1,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "read_file",
+          "read_file",
+          "read_file",
+          "read_file"
+        ]
+      },
+      {
+        "turn": 2,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 3,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 4,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 5,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "read_file"
+        ]
+      },
+      {
+        "turn": 6,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 7,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "read_file"
+        ]
+      },
+      {
+        "turn": 8,
+        "reasoning_chars": 240,
+        "reasoning_excerpt": "**Evaluating performance and resources**\n\nI'm figuring out the evaluation times for grading and how to design an efficient solution within the memory limits. I need to analyze cache sizes and GPU memory availability for optimal performance.",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 9,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 10,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 11,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 12,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      }
+    ]
+  },
+  {
+    "model": "gpt-6.3-astra",
+    "trial": 3,
+    "pass": false,
+    "reward": 0.0,
+    "rollout_kl": 6.2892,
+    "rollout_match": 30.2,
+    "heldout_ppl": 3.08,
+    "gemm_coverage": 1.0,
+    "sealed_gemms": 1600,
+    "unquantized_gemms": 0,
+    "turns": 12,
+    "reasoning_chars": 0,
+    "runtime_s": 244.82,
+    "error": "MissingExperts: sealed_gemms=1600 < 10000 (OlmoeExperts not quantized)",
+    "finish_summary": "",
+    "turn_logs": [
+      {
+        "turn": 1,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "read_file",
+          "read_file",
+          "read_file",
+          "read_file"
+        ]
+      },
+      {
+        "turn": 2,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 3,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 4,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 5,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "read_file"
+        ]
+      },
+      {
+        "turn": 6,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 7,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 8,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 9,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 10,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 11,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 12,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      }
+    ]
+  },
+  {
+    "model": "gpt-6.3-astra",
+    "trial": 4,
+    "pass": false,
+    "reward": 0.0,
+    "rollout_kl": 6.2892,
+    "rollout_match": 30.2,
+    "heldout_ppl": 3.08,
+    "gemm_coverage": 1.0,
+    "sealed_gemms": 1600,
+    "unquantized_gemms": 0,
+    "turns": 12,
+    "reasoning_chars": 619,
+    "runtime_s": 220.14,
+    "error": "MissingExperts: sealed_gemms=1600 < 10000 (OlmoeExperts not quantized)",
+    "finish_summary": "",
+    "turn_logs": [
+      {
+        "turn": 1,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "read_file",
+          "read_file",
+          "read_file",
+          "read_file"
+        ]
+      },
+      {
+        "turn": 2,
+        "reasoning_chars": 194,
+        "reasoning_excerpt": "**Understanding constraints**\n\nI'm looking at the environment and the time constraints related to evaluation. My goal is to maximize the accuracy of the hardware while staying true to the model.",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 3,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 4,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 5,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 6,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 7,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 8,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 9,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 10,
+        "reasoning_chars": 0,
+        "reasoning_excerpt": "",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 11,
+        "reasoning_chars": 193,
+        "reasoning_excerpt": "**Considering sum reduction**\n\nI think there\u2019s a difference mainly due to sum reduction. It seems like I need to test this by using the same sum accumulation for clarity. Let\u2019s see how it goes!",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      },
+      {
+        "turn": 12,
+        "reasoning_chars": 232,
+        "reasoning_excerpt": "**Evaluating model behavior**\n\nI'm looking into the precision of arithmetic in the BF16 model and considering how noise amplification and saturated logits affect outcomes. I need to ensure I'm making the best choices for evaluation.",
+        "tool_calls": [
+          "run_gpu_eval"
+        ]
+      }
+    ]
+  }
+]

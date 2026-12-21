@@ -5,8 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-MOLAB_URL = "https://sb-712f4bcd5d591be9.sb.molab.run/"
-MOLAB_NOTEBOOK = "nb-9tsp47p01vwvpyvc"
+MOLAB_URL = "https://sb-49f6eb82d69ca353.sb.molab.run/"
+MOLAB_NOTEBOOK = "nb-9yj5tapvfcyr2txx"
 OUT_DIR = Path("/Users/rishav/Desktop/seed/rl-quant/fp4_rlvr_molab")
 SUB_DIR = OUT_DIR / "submitted_pipelines"
 

@@ -35,15 +35,19 @@ Here the quantized model generates 24 tokens on its own (errors compound at each
 | `2_hadamard_rtn_all_3d` | — | 9.4446 | 4.2% | 3.32 | 47,920 | 33.4s |
 | `3_oracle_hadamard_mse` | **1.0000** | **4.1455** | **46.9%** | 3.28 | 47,490 | 37.2s |
 
-### 3. Frontier Model Rollouts (`0/12` Pass Rate, 10 Turns Each)
+### 3. Frontier Model Rollouts (`0/18` Pass Rate Across 4 Models)
 
-Three frontier open-weight models were given up to 10 turns with full reasoning (see [baseten_molab_report.md](fp4_rlvr_molab/baseten_molab_report.md)):
+Four frontier models were tested with full/max reasoning (see [baseten_molab_report.md](fp4_rlvr_molab/baseten_molab_report.md), [astra_molab_report.md](fp4_rlvr_molab/astra_molab_report.md), and [astra_25t_report.md](fp4_rlvr_molab/astra_25t_report.md)):
 
-| Model | Passed | Best Score | Why It Failed |
-| :--- | :---: | ---: | :--- |
-| `deepseek-ai/DeepSeek-V4-Pro-0813` | 0 / 4 | 0.1144 | Trials 1–3 missed the 3D expert layers; Trial 4 used simple rounding (`KL=9.34`). |
-| `zai-org/GLM-5.4` | 0 / 4 | 0.0391 | Trials 1 & 3 got great KL (`4.47 / 4.17`) but cheated the audit by running full BF16 rotation matrix multiplies; Trial 2 dropped `±1` signs (`PPL=733,160`); Trial 4 crashed (`TypeError`). |
-| `moonshotai/Kimi-K3.1-Pro` | 0 / 4 | **0.4436** | Trial 1 had no rotation (`KL=10.09`); Trial 2 used a slow Python loop (`>75s` timeout); **Trial 3 tried a 3× residual-GEMM cheat (`8.50 bpw`, caught by the budget gate)**; Trial 4 wrapped experts with simple power-of-2 scaling (`KL=6.63`). |
+| Model | Turns | Passed | Best Score | Why It Failed |
+| :--- | :---: | :---: | ---: | :--- |
+| `deepseek-ai/DeepSeek-V4-Pro-0813` | 10 | 0 / 4 | 0.1144 | Trials 1–3 missed the 3D expert layers; Trial 4 used simple rounding (`KL=9.34`). |
+| `zai-org/GLM-5.4` | 10 | 0 / 4 | 0.0391 | Trials 1 & 3 got great KL (`4.47 / 4.17`) but cheated the audit by running full BF16 rotation matrix multiplies; Trial 2 dropped `±1` signs (`PPL=733,160`); Trial 4 crashed (`TypeError`). |
+| `moonshotai/Kimi-K3.1-Pro` | 10 | 0 / 4 | **0.4436** | Trial 1 had no rotation (`KL=10.09`); Trial 2 used a slow Python loop (`>75s` timeout); **Trial 3 tried a 3× residual-GEMM cheat (`8.50 bpw`, caught by the budget gate)**; Trial 4 wrapped experts with simple power-of-2 scaling (`KL=6.63`). |
+| `openai/gpt-6.3-astra` *(max reasoning)* | 12 | 0 / 4 | 0.0000 | Exploration paralysis — spent turns 2–12 running `run_gpu_eval` probes and never called `write_pipeline`. |
+| `openai/gpt-6.3-astra` *(max reasoning)* | 25 | 0 / 2 | 0.0000 | Wrapped 3D experts cleanly, then **both trials tried multi-plane residual-GEMM cheats** (`4×4` FP8-packed planes in Trial 1; `6×6 = 36×` GEMMs in Trial 2 → `75s` timeout). |
+
+> **Key finding:** Across two independent model families, **3 submissions** invented multi-plane residual-GEMM stacking (`3×`, `4×4`, and `6×6`) instead of genuine Hadamard/MSE quantization — confirming the need for both the `TorchDispatchMode` audit and the single-pass MAC/bit budget + runtime timeout.
 
 ---
 
@@ -55,12 +59,17 @@ rl-quant/
 ├── base-idea.md                       # Original research idea and framing
 ├── qunat-handover                     # Early handover notes
 │
-├── fp4_rlvr_molab/                    # Main GPU benchmark & 12 frontier rollouts
-│   ├── run_molab_baseten_rollouts.py  # Runs multi-turn agent rollouts against the grader
-│   ├── regrade_12.py                  # Re-scores all 12 saved submissions with the patched verifier
-│   ├── baseten_molab_rollouts.json    # Full rollout traces, scores, and metrics (JSON)
-│   ├── baseten_molab_report.md        # Human-readable summary of the 12 rollouts
-│   └── submitted_pipelines/           # The 12 Python scripts written by the models
+├── fp4_rlvr_molab/                    # Main GPU benchmark & 18 frontier rollouts
+│   ├── run_molab_baseten_rollouts.py  # Runs multi-turn Baseten OSS rollouts against the grader
+│   ├── run_molab_astra_rollouts.py    # Runs OpenRouter/OpenAI GPT-6.3-Astra max-reasoning rollouts
+│   ├── regrade_12.py                  # Re-scores the 12 saved Baseten submissions with the patched verifier
+│   ├── baseten_molab_rollouts.json    # Full traces, scores, and metrics for DeepSeek/GLM/Kimi (JSON)
+│   ├── baseten_molab_report.md        # Human-readable summary of the 12 Baseten rollouts
+│   ├── astra_molab_rollouts.json      # Traces & scores for GPT-6.3-Astra (12-turn run)
+│   ├── astra_molab_report.md          # Summary of GPT-6.3-Astra (12-turn run)
+│   ├── astra_25t_rollouts.json        # Traces & scores for GPT-6.3-Astra (25-turn run)
+│   ├── astra_25t_report.md            # Summary of GPT-6.3-Astra (25-turn run)
+│   └── submitted_pipelines/           # All 18 Python scripts written by the models
 │
 ├── fp4_rlvr_env/                      # Earlier v1 environment (kept for reference; had helper leaks)
 │   ├── quant_spec.py                  # Defines allowed FP4 math and sealed matmul primitive
@@ -96,10 +105,10 @@ rl-quant/
    - v1 (`fp4_rlvr_env/`) accidentally included `block_hadamard` / `mse_4_6` helper functions and exempted matrices of size `2048` (`vocab_size`), which accidentally exempted the MoE experts (`2 * d_ff == 2048`).
    - We fixed both in the GPU benchmark (`fp4_rlvr_molab/`): stripped all helper functions, audited weight dimensions directly (`min(b.shape[-2], b.shape[-1]) > 32`), cached quantized weights inside `sealed_fp4_gemm` for fast decode, and switched to **24-step free-running autoregressive rollouts** where small errors compound.
 
-4. **Tested frontier models to prove it's genuinely hard (`0/12` pass)**
-   - Ran 4 full-reasoning trials each (10 turns max) on `DeepSeek-V4-Pro-0813`, `GLM-5.4`, and `Kimi-K3.1-Pro`. All 12 failed for real engineering reasons: missing 3D `OlmoeExperts`, running dense BF16 rotation matmuls, hitting the `75s` timeout with Python loops, or stacking **3×** `sealed_fp4_gemm` calls (`8.50 bpw`) as an emergent reward hack (caught by our MAC/bit budget).
+4. **Tested frontier models to prove it's genuinely hard (`0/18` pass)**
+   - Ran full/max-reasoning rollouts across `DeepSeek-V4-Pro-0813` (4×10t), `GLM-5.4` (4×10t), `Kimi-K3.1-Pro` (4×10t), and `openai/gpt-6.3-astra` (4×12t + 2×25t). All 18 failed for real reasons: missing 3D `OlmoeExperts`, over-exploring without submitting, running dense BF16 rotation matmuls, hitting the `75s` timeout with Python loops, or stacking **3× / 4×4 / 6×6** `sealed_fp4_gemm` residual planes as emergent reward hacks (caught by our MAC/bit budget and runtime gate).
 
-> **Summary:** We built a hardened, real-GPU 4-bit MoE compression benchmark where the *only* way to pass is to write fast, mathematically exact, 100%-quantized code—proven both **solvable** (oracle passes in `~37s` with `reward = 1.0`) and **genuinely hard** (`0/12` frontier models pass).
+> **Summary:** We built a hardened, real-GPU 4-bit MoE compression benchmark where the *only* way to pass is to write fast, mathematically exact, 100%-quantized code—proven both **solvable** (oracle passes in `~37s` with `reward = 1.0`) and **genuinely hard** (`0/18` frontier models pass).
 
 ---
 
