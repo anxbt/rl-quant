@@ -1,0 +1,204 @@
+# Handover: 4-bit Quantization Study → FP4 W4A4 RL Environment
+
+**Owner:** Anubrat (final-year CS student, learning quantization from first principles)
+**Last updated:** 2026-12-20
+**Purpose of this file:** give another AI agent the full context, what has been done, what was measured, and the staged plan.
+
+---
+
+## 0. How to work with the owner
+
+- Explain from first principles, with tiny numbers first, one step at a time.
+- Short answers. Tables over paragraphs. No long walls of text.
+- Use the "coins" analogy: scale `S` = coin size, `q` = number of coins, `Z` = which slot means 0.
+- Code style he asked for: **flat, verbose, no nested functions, no clever one-liners.** Plain loops, plain variable names.
+- Lead with problems and risks, challenge assumptions, give ranked opinions. Don't flatter.
+- End each explanation with one short "Check:" question.
+
+---
+
+## 1. The end goal (the friend's original idea)
+
+Build an **RL environment (RLVR: RL with verifiable rewards)** where an AI agent is given a small transformer whose **W4A4** (4-bit weights + 4-bit activations) quantization in **MXFP4 / NVFP4** has collapsed, and must fix it. The reward is 1 only if a strict, cheat-proof grader passes it.
+
+### Environment design (from the original doc)
+
+| Part | Spec (as proposed, NOT yet measured) |
+|---|---|
+| Proxy model | 50M–150M param transformer (or tiny MoE), with heavy activation outliers planted in 2–4 hidden dims of MLP `down_proj` inputs |
+| Agent is given | `model.py`, `quant_spec.py` (reference MXFP4/NVFP4 quant-dequant), `calib_data.pt` (128 seqs), `pipeline.py` (broken RTN absmax W4A4 baseline), `evaluate_local.py` (dev smoke test) |
+| Agent must write | `quantize_and_export(model, calib_data)` |
+| Pass condition 1 | Bit budget ≤ 4.35 bits/weight (all buffers + metadata counted) — blocks hidden BF16 fallback |
+| Pass condition 2 | Grader's own `register_forward_pre_hook` checks every Linear input lies on the block-scaled FP4 E2M1 grid (tolerance 1e-5) |
+| Pass condition 3 | Held-out KL(π_BF16 ‖ π_quant) ≤ 0.08 nats (or PPL +0.45) on a sealed test split |
+| Pass condition 4 | Calibration + export < 90 s on CPU / single T4 |
+| Anti-cheat | Grader runs out-of-process, outside the agent's container; sealed data |
+| Legit fixes agent could find | Block-wise Hadamard rotation, MSE-optimal scale search (not plain absmax), outlier channel permutation/grouping, targeted clipping, small low-rank outlier buffer |
+
+### Formats (verified background)
+
+| | MXFP4 | NVFP4 |
+|---|---|---|
+| Element grid | FP4 E2M1: {0, ±0.5, ±1, ±1.5, ±2, ±3, ±4, ±6} | same |
+| Group size | 32 | 16 |
+| Block scale | E8M0 (power of two only) | FP8 E4M3 + one FP32 per-tensor scale |
+| Effective bits | 4.25 | ~4.5 |
+| Hardware | Native on Blackwell (B200, RTX 5090, RTX Pro 6000) | same |
+
+Fake quantization (quantize→dequantize in PyTorch) reproduces the numerics on any GPU/CPU. Only speed needs real Blackwell.
+
+### Claimed failure modes of frontier LLMs (from the doc)
+
+1. They describe advanced methods but wire them wrong, falling back to naive RTN.
+2. INT4 tricks don't transfer to FP4 (uneven grid, power-of-two scales).
+3. Activation outliers: one outlier in a block crushes the rest to 0.
+4. They reward-hack (hidden BF16 copy, skip quant at eval, fake dtype).
+
+### Status of the doc's claims (checked by web search earlier)
+
+| Claim / citation | Status |
+|---|---|
+| arXiv 2509.23202 (MR-GPTQ, MXFP4 + Hadamard + MSE scales) | Real |
+| arXiv 2609.00066 (OCGQuant, outlier companion grouping) | Real |
+| arXiv 2607.15810 (QUADS), 2610.07767 (TRACE): FP4 rollout vs BF16 trainer KL blow-up in RL | Real |
+| arXiv 2610.11315 (H-SVDQuant) | Real, but about diffusion transformers, not LLMs |
+| arXiv 2611.33031 ("LLMs fail at 4-bit quantization") | Real, but a small CNN study; best LLM 70.0% vs 80.7% for calibrated methods. "Frontier models fail" is overstated |
+| FrontierRSI top score ~26–35% | Roughly matches (~32.5% seen) |
+| "Nobody has built this" | **Unverified** |
+| "Frontier models score 0–25%" | **Unproven** until we run them |
+| PPL 14.2→85, KL ≤ 0.08, 4.35 bits, 90 s | **Placeholders, never measured** |
+| "Cryptographic / lattice-checked verifier" | Buzzword padding; the real idea is just "grader checks activations itself" |
+
+---
+
+## 2. Staged plan (agreed)
+
+Each stage is worth showing on its own. Don't jump to Stage 3.
+
+| Stage | Deliverable | Hardware | Status |
+|---|---|---|---|
+| 1 | Notebook + write-up: "4-bit quantization of Qwen 0.5B: what breaks and what fixes it" (weight-only, INT4, RTN) | Colab T4/L4 | **Mostly done** (results below) |
+| 2 | Add FP4 grids (MXFP4, NVFP4 fake-quant) + activation quantization (W4A4); try Hadamard, MSE scale search, outlier grouping | Colab T4/L4 | Not started |
+| 3 | Wrap into RL environment: proxy model, broken baseline, out-of-process grader with hooks, bit-budget check, sealed split; build reference solution FIRST and set thresholds from it; then run 2–3 frontier models as agents | T4/L4 for numerics; rent Blackwell only to confirm real FP4 kernels | Not started |
+
+Estimated total: ~2–3 months part-time.
+
+**Rule for Stage 3:** every threshold must come from a working reference solution, not from the doc.
+
+---
+
+## 3. Stage 1: what exists and what was measured
+
+### Notebook
+
+- Colab: `Qwen 0.5B 4-bit quantization - Stage 1.ipynb`
+  https://colab.research.google.com/drive/1jjEt9xn0hubgNiQwV55e72Z1VHZQK6gy
+- A redundant copy "Stage 1 v2" also exists in Drive (can be deleted).
+- Bug fixed: `load_dataset("wikitext", ...)` → `load_dataset("Salesforce/wikitext", "wikitext-2-raw-v1", split="test")` (newer `datasets` needs namespace/name).
+
+### Setup
+
+- Model: `Qwen/Qwen2.5-0.5B`, fp16 on T4 (bf16 on L4).
+- Quantized: all 168 `nn.Linear` layers inside `model.layers.*` (q,k,v,o,gate,up,down), 357,826,560 weights. Embedding and lm_head untouched.
+- Method: symmetric RTN, `S = max|w| / (2^(b-1) - 1)`, `q = clamp(round(w/S), -L, L)`, `w_hat = q*S`. Weights stored back as 16-bit (simulated, no memory/speed gain).
+- Eval: perplexity on WikiText-2 test, 40 chunks × 512 tokens (Test B/C used 10 chunks).
+
+### Main results (40 chunks)
+
+| Experiment | Weight MSE | Perplexity | vs original |
+|---|---|---|---|
+| original | 0 | 16.53 | — |
+| 8-bit, whole tensor | 1.15e-6 | 17.45 | +5.5% |
+| 4-bit, whole tensor | 2.38e-4 | ~75,000,000 | destroyed |
+| 4-bit, per row | 1.33e-5 | 36.9 | +123% |
+| 4-bit, group 128 | 6.93e-6 | 22.7 | +37% |
+| 4-bit, group 64 | 5.57e-6 | 20.5 | +24% |
+| 4-bit, group 32 | 4.36e-6 | 19.8 | +20% |
+| 4-bit, group 16 | 3.25e-6 | 18.5 | +12% |
+
+Effective bits with a 16-bit scale: g128 ≈ 4.1, g16 ≈ 5.0.
+Reproduced on L4 (baseline 16.53, whole-tensor ≈ 75.7M).
+
+### Step 4: one matrix (`model.layers.0.mlp.down_proj`, 896×4864)
+
+- max |w| = 0.3105, median |w| = 0.0117, ratio 26.5
+- 4-bit whole-tensor S = 0.0444, S/2 = 0.0222
+- **78.6% of weights round to exactly 0**
+
+### Test A: per-matrix damage (4-bit whole-tensor, no forward passes)
+
+| Type | Avg max/median | Avg fraction → 0 | Avg relative error |
+|---|---|---|---|
+| down_proj | 40.0 | 90% | 0.68 |
+| up_proj | 38.1 | 87% | 0.65 |
+| gate_proj | 34.3 | 85% | 0.57 |
+| o_proj | 40.1 | 85% | 0.50 |
+| q_proj | 29.7 | 72% | 0.27 |
+| k_proj | 16.8 | 55% | 0.13 |
+| v_proj | 12.7 | 45% | 0.09 |
+
+Worst matrix: `layers.8.self_attn.q_proj` (ratio 116.5, 99.9% → 0). Every block averages 67–81% zeroed.
+
+### Test B: round ONE block to 4-bit whole-tensor (10 chunks, baseline 19.56)
+
+| Block | Perplexity |
+|---|---|
+| none | 19.56 |
+| 0 | 1,348 |
+| 23 | 94.5 |
+| 21 | 63.7 |
+| 2 | 61.1 |
+| 20 | 30.8 |
+| 3 | 29.1 |
+| others | ~21.8–27.3 |
+
+### Test C: round ALL blocks except protected ones (10 chunks)
+
+| Protected | Perplexity |
+|---|---|
+| none | 105,454,564 |
+| 0 | 85,439,983 |
+| 0, 23 | 1,267,482 |
+| 0, 2, 21, 23 | ~383,000 |
+
+### Conclusions from Stage 1
+
+1. One outlier sets the scale for the whole tensor; most weights fall below S/2 and become 0.
+2. Some blocks (0, 23, 21, 2) are far more fragile, but no single block explains the collapse. Damage is everywhere and **compounds across layers**.
+3. Protecting a few blocks is not a fix. Finer granularity everywhere (small groups) is.
+4. Average weight MSE does not predict perplexity well; position in the network matters.
+5. Plain RTN even at g16 is still +12%; motivates GPTQ / AWQ / rotation.
+
+### Caveats
+
+- Simulated quantization only; no real memory or speed measured.
+- 40 (or 10) chunks of WikiText-2 only.
+- The "first/last block matters most" interpretation is not tested beyond Test C.
+
+---
+
+## 4. Concepts covered so far (owner's level)
+
+Solid-ish: bits → number of slots; symmetric vs asymmetric; S, Z, clamp; S/2 rounding error vs clipping error; granularity (per-tensor, per-row, per-group) and its bit cost; FP32/FP16/BF16/FP8/FP4 layouts; loss scaling; PTQ vs QAT; STE; perplexity; LoRA gradients.
+
+Shaky / postponed (re-explain simply before using):
+- **LLM.int8** (outlier columns kept in FP16) — owner said "skip, come back".
+- **SmoothQuant** (divide activation channel by s, multiply weight by s) — "move the difficulty" was unclear.
+- **GPTQ** — mid-way; pending check: round [0.27, 0.36] with error feedback.
+
+Not yet covered: AWQ, W4A16 vs W8A8, MXFP4/NVFP4 in code, E8M0 scales, NF4 double quant, KV-cache quant, Hadamard rotation, KL divergence as a metric, forward hooks.
+
+---
+
+## 5. Immediate next steps (suggested order)
+
+1. Optional Stage 1 extras: clipping (percentile / MSE scale search) on whole-tensor and g128; per-layer error printout vs perplexity contribution.
+2. Teach + implement **FP4 E2M1 fake-quant** (one cell, flat code), then MXFP4 (g32, power-of-two scale) and NVFP4 (g16, FP8 scale) on weights only. Compare to INT4 g32/g16.
+3. Add **activation quantization** via forward pre-hooks (W4A4). Measure collapse. Measure KL(original ‖ quant) on held-out prompts as well as PPL.
+4. Try fixes: MSE scale search, block Hadamard rotation, outlier channel grouping. Record bits/weight for each.
+5. Only then: design Stage 3 grader and set thresholds from the best reference result.
+
+## 6. Hardware notes
+
+- Colab T4: no bf16, no FP4 cores; fine for all fake-quant work. L4 also available to owner.
+- RTX Pro 6000 (Blackwell, 96 GB) would let him confirm real FP4 kernels and run small LoRA GRPO; renting by the hour is cheaper than buying. Not needed until Stage 3.

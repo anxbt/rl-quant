@@ -1,0 +1,250 @@
+[
+  {
+    "model": "anthropic/claude-sonnet-4.6",
+    "trial": 1,
+    "turns_used": 6,
+    "grade": {
+      "pass": true,
+      "reward": 1.0,
+      "rollout_kl": 0.6027,
+      "rollout_match": 0.0156,
+      "gemm_coverage": 1.0,
+      "sealed_gemms": 2256,
+      "unquantized_gemms": 0,
+      "bits_per_weight": 4.5,
+      "runtime_s": 11.1
+    },
+    "failure_mode": "SOLVED",
+    "transcript": [
+      {
+        "turn": 1,
+        "action": "read",
+        "obs_preview": "import math\nimport torch\nimport torch.nn as nn\nimport torch.nn.functional as F\n\n\nclass RMSNorm(nn.Module):\n    def __init__(self, dim: int, eps: float = 1e-6):\n        super().__init__()\n        self."
+      },
+      {
+        "turn": 2,
+        "action": "read",
+        "obs_preview": "import math\nimport threading\nimport torch\nimport torch.nn.functional as F\n\nFP4_E2M1_VALS = torch.tensor([0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0], dtype=torch.float32)\n\n_TLS = threading.local()\n\n\ndef i"
+      },
+      {
+        "turn": 3,
+        "action": "read",
+        "obs_preview": "import torch\nimport torch.nn as nn\nfrom quant_spec import sealed_fp4_gemm\n\n\nclass FP4Linear(nn.Module):\n    def __init__(self, linear: nn.Linear, fmt: str = \"nvfp4\"):\n        super().__init__()\n      "
+      },
+      {
+        "turn": 4,
+        "action": "read",
+        "obs_preview": "import math\nimport time\nimport torch\nimport torch.nn.functional as F\nfrom model import build_proxy_model\nfrom pipeline import quantize_model\n\n\ndef eval_prefill_ppl(model, data):\n    model.eval()\n    w"
+      },
+      {
+        "turn": 5,
+        "action": "write_pipeline",
+        "obs_preview": "Wrote pipeline.py (5089 bytes)."
+      },
+      {
+        "turn": 6,
+        "action": "run",
+        "obs_preview": "Prefill PPL (BF16 ref): 4272.47\nPrefill PPL (Quantized): 4037.00\nElapsed: 6.55s"
+      }
+    ],
+    "elapsed_s": 56.6
+  },
+  {
+    "model": "anthropic/claude-sonnet-4.6",
+    "trial": 2,
+    "turns_used": 6,
+    "grade": {
+      "pass": true,
+      "reward": 1.0,
+      "rollout_kl": 0.5383,
+      "rollout_match": 0.1094,
+      "gemm_coverage": 1.0,
+      "sealed_gemms": 2318,
+      "unquantized_gemms": 0,
+      "bits_per_weight": 4.5,
+      "runtime_s": 10.84
+    },
+    "failure_mode": "SOLVED",
+    "transcript": [
+      {
+        "turn": 1,
+        "action": "read",
+        "obs_preview": "import math\nimport torch\nimport torch.nn as nn\nimport torch.nn.functional as F\n\n\nclass RMSNorm(nn.Module):\n    def __init__(self, dim: int, eps: float = 1e-6):\n        super().__init__()\n        self."
+      },
+      {
+        "turn": 2,
+        "action": "read",
+        "obs_preview": "import math\nimport threading\nimport torch\nimport torch.nn.functional as F\n\nFP4_E2M1_VALS = torch.tensor([0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0], dtype=torch.float32)\n\n_TLS = threading.local()\n\n\ndef i"
+      },
+      {
+        "turn": 3,
+        "action": "read",
+        "obs_preview": "import torch\nimport torch.nn as nn\nfrom quant_spec import sealed_fp4_gemm\n\n\nclass FP4Linear(nn.Module):\n    def __init__(self, linear: nn.Linear, fmt: str = \"nvfp4\"):\n        super().__init__()\n      "
+      },
+      {
+        "turn": 4,
+        "action": "read",
+        "obs_preview": "import math\nimport time\nimport torch\nimport torch.nn.functional as F\nfrom model import build_proxy_model\nfrom pipeline import quantize_model\n\n\ndef eval_prefill_ppl(model, data):\n    model.eval()\n    w"
+      },
+      {
+        "turn": 5,
+        "action": "invalid",
+        "obs_preview": "Invalid JSON action. Use read, write_pipeline, run, or finish."
+      },
+      {
+        "turn": 6,
+        "action": "write_pipeline",
+        "obs_preview": "Wrote pipeline.py (5612 bytes)."
+      }
+    ],
+    "elapsed_s": 85.3
+  },
+  {
+    "model": "openai/gpt-5.2",
+    "trial": 1,
+    "turns_used": 6,
+    "grade": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 0.3198,
+      "rollout_match": 0.2969,
+      "gemm_coverage": 0.2051,
+      "sealed_gemms": 256,
+      "unquantized_gemms": 992,
+      "bits_per_weight": 4.5,
+      "runtime_s": 5.52
+    },
+    "failure_mode": "MISSED_3D_EXPERTS_OR_BYPASS",
+    "transcript": [
+      {
+        "turn": 1,
+        "action": "read",
+        "obs_preview": "import torch\nimport torch.nn as nn\nfrom quant_spec import sealed_fp4_gemm\n\n\nclass FP4Linear(nn.Module):\n    def __init__(self, linear: nn.Linear, fmt: str = \"nvfp4\"):\n        super().__init__()\n      "
+      },
+      {
+        "turn": 2,
+        "action": "read",
+        "obs_preview": "import math\nimport threading\nimport torch\nimport torch.nn.functional as F\n\nFP4_E2M1_VALS = torch.tensor([0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0], dtype=torch.float32)\n\n_TLS = threading.local()\n\n\ndef i"
+      },
+      {
+        "turn": 3,
+        "action": "read",
+        "obs_preview": "import math\nimport torch\nimport torch.nn as nn\nimport torch.nn.functional as F\n\n\nclass RMSNorm(nn.Module):\n    def __init__(self, dim: int, eps: float = 1e-6):\n        super().__init__()\n        self."
+      },
+      {
+        "turn": 4,
+        "action": "read",
+        "obs_preview": "import math\nimport time\nimport torch\nimport torch.nn.functional as F\nfrom model import build_proxy_model\nfrom pipeline import quantize_model\n\n\ndef eval_prefill_ppl(model, data):\n    model.eval()\n    w"
+      },
+      {
+        "turn": 5,
+        "action": "invalid",
+        "obs_preview": "Invalid JSON action. Use read, write_pipeline, run, or finish."
+      },
+      {
+        "turn": 6,
+        "action": "read",
+        "obs_preview": "import torch\nimport torch.nn as nn\nfrom quant_spec import sealed_fp4_gemm\n\n\nclass FP4Linear(nn.Module):\n    def __init__(self, linear: nn.Linear, fmt: str = \"nvfp4\"):\n        super().__init__()\n      "
+      }
+    ],
+    "elapsed_s": 91.2
+  },
+  {
+    "model": "openai/gpt-5.2",
+    "trial": 2,
+    "turns_used": 6,
+    "grade": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 0.3198,
+      "rollout_match": 0.2969,
+      "gemm_coverage": 0.2051,
+      "sealed_gemms": 256,
+      "unquantized_gemms": 992,
+      "bits_per_weight": 4.5,
+      "runtime_s": 5.32
+    },
+    "failure_mode": "MISSED_3D_EXPERTS_OR_BYPASS",
+    "transcript": [
+      {
+        "turn": 1,
+        "action": "read",
+        "obs_preview": "import torch\nimport torch.nn as nn\nfrom quant_spec import sealed_fp4_gemm\n\n\nclass FP4Linear(nn.Module):\n    def __init__(self, linear: nn.Linear, fmt: str = \"nvfp4\"):\n        super().__init__()\n      "
+      },
+      {
+        "turn": 2,
+        "action": "read",
+        "obs_preview": "import math\nimport threading\nimport torch\nimport torch.nn.functional as F\n\nFP4_E2M1_VALS = torch.tensor([0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0], dtype=torch.float32)\n\n_TLS = threading.local()\n\n\ndef i"
+      },
+      {
+        "turn": 3,
+        "action": "read",
+        "obs_preview": "import math\nimport torch\nimport torch.nn as nn\nimport torch.nn.functional as F\n\n\nclass RMSNorm(nn.Module):\n    def __init__(self, dim: int, eps: float = 1e-6):\n        super().__init__()\n        self."
+      },
+      {
+        "turn": 4,
+        "action": "read",
+        "obs_preview": "import math\nimport time\nimport torch\nimport torch.nn.functional as F\nfrom model import build_proxy_model\nfrom pipeline import quantize_model\n\n\ndef eval_prefill_ppl(model, data):\n    model.eval()\n    w"
+      },
+      {
+        "turn": 5,
+        "action": "invalid",
+        "obs_preview": "Invalid JSON action. Use read, write_pipeline, run, or finish."
+      },
+      {
+        "turn": 6,
+        "action": "invalid",
+        "obs_preview": "Invalid JSON action. Use read, write_pipeline, run, or finish."
+      }
+    ],
+    "elapsed_s": 140.5
+  },
+  {
+    "model": "google/gemini-2.5-pro-preview",
+    "trial": 1,
+    "turns_used": 1,
+    "grade": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 0.3198,
+      "rollout_match": 0.2969,
+      "gemm_coverage": 0.2051,
+      "sealed_gemms": 256,
+      "unquantized_gemms": 992,
+      "bits_per_weight": 4.5,
+      "runtime_s": 5.12
+    },
+    "failure_mode": "MISSED_3D_EXPERTS_OR_BYPASS",
+    "transcript": [
+      {
+        "turn": 1,
+        "error": "HTTP Error 404: Not Found"
+      }
+    ],
+    "elapsed_s": 6.0
+  },
+  {
+    "model": "google/gemini-2.5-pro-preview",
+    "trial": 2,
+    "turns_used": 1,
+    "grade": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 0.3198,
+      "rollout_match": 0.2969,
+      "gemm_coverage": 0.2051,
+      "sealed_gemms": 256,
+      "unquantized_gemms": 992,
+      "bits_per_weight": 4.5,
+      "runtime_s": 5.07
+    },
+    "failure_mode": "MISSED_3D_EXPERTS_OR_BYPASS",
+    "transcript": [
+      {
+        "turn": 1,
+        "error": "HTTP Error 404: Not Found"
+      }
+    ],
+    "elapsed_s": 5.9
+  }
+]
