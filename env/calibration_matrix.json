@@ -1,0 +1,282 @@
+{
+  "olmoe_mxfp4_g32_base": {
+    "fmt": "mxfp4",
+    "tau_kl": 5.0,
+    "rtn": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 3.127364,
+      "rollout_match": 63.54,
+      "heldout_ppl": 37.5,
+      "gemm_coverage": 0.8,
+      "sealed_gemms": 1600,
+      "unquantized_gemms": 400,
+      "runtime_s": 2.18,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    },
+    "oracle": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 6.420855,
+      "rollout_match": 34.38,
+      "heldout_ppl": 46.75,
+      "gemm_coverage": 0.9921,
+      "sealed_gemms": 50156,
+      "unquantized_gemms": 400,
+      "runtime_s": 41.68,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    }
+  },
+  "olmoe_mxfp4_g32_strict_mac": {
+    "fmt": "mxfp4",
+    "tau_kl": 5.0,
+    "rtn": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 3.127364,
+      "rollout_match": 63.54,
+      "heldout_ppl": 37.5,
+      "gemm_coverage": 0.8,
+      "sealed_gemms": 1600,
+      "unquantized_gemms": 400,
+      "runtime_s": 2.26,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    },
+    "oracle": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 6.420855,
+      "rollout_match": 34.38,
+      "heldout_ppl": 46.75,
+      "gemm_coverage": 0.9921,
+      "sealed_gemms": 50156,
+      "unquantized_gemms": 400,
+      "runtime_s": 40.56,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    }
+  },
+  "olmoe_mxfp4_g32_fast": {
+    "fmt": "mxfp4",
+    "tau_kl": 5.0,
+    "rtn": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 3.127364,
+      "rollout_match": 63.54,
+      "heldout_ppl": 37.5,
+      "gemm_coverage": 0.8,
+      "sealed_gemms": 1600,
+      "unquantized_gemms": 400,
+      "runtime_s": 2.15,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    },
+    "oracle": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 6.420855,
+      "rollout_match": 34.38,
+      "heldout_ppl": 46.75,
+      "gemm_coverage": 0.9921,
+      "sealed_gemms": 50156,
+      "unquantized_gemms": 400,
+      "runtime_s": 40.66,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    }
+  },
+  "olmoe_mxfp4_g32_long48": {
+    "fmt": "mxfp4",
+    "tau_kl": 7.5,
+    "rtn": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 6.198343,
+      "rollout_match": 36.98,
+      "heldout_ppl": 37.5,
+      "gemm_coverage": 0.8,
+      "sealed_gemms": 3136,
+      "unquantized_gemms": 784,
+      "runtime_s": 4.13,
+      "error": "UnquantizedGEMM: unquantized_gemms=784 > 0"
+    },
+    "oracle": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 8.453044,
+      "rollout_match": 19.27,
+      "heldout_ppl": 46.75,
+      "gemm_coverage": 0.9922,
+      "sealed_gemms": 99162,
+      "unquantized_gemms": 784,
+      "runtime_s": 77.31,
+      "error": "UnquantizedGEMM: unquantized_gemms=784 > 0"
+    }
+  },
+  "olmoe_mxfp4_g32_seed_code": {
+    "fmt": "mxfp4",
+    "tau_kl": 5.0,
+    "rtn": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 3.833097,
+      "rollout_match": 57.29,
+      "heldout_ppl": 11.8125,
+      "gemm_coverage": 0.8,
+      "sealed_gemms": 1600,
+      "unquantized_gemms": 400,
+      "runtime_s": 2.17,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    },
+    "oracle": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 8.399409,
+      "rollout_match": 16.67,
+      "heldout_ppl": 12.5625,
+      "gemm_coverage": 0.9918,
+      "sealed_gemms": 48558,
+      "unquantized_gemms": 400,
+      "runtime_s": 40.09,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    }
+  },
+  "olmoe_mxfp4_g32_seed_math": {
+    "fmt": "mxfp4",
+    "tau_kl": 5.0,
+    "rtn": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 3.44817,
+      "rollout_match": 59.38,
+      "heldout_ppl": 13.1875,
+      "gemm_coverage": 0.8,
+      "sealed_gemms": 1600,
+      "unquantized_gemms": 400,
+      "runtime_s": 2.21,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    },
+    "oracle": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 8.581504,
+      "rollout_match": 21.88,
+      "heldout_ppl": 14.25,
+      "gemm_coverage": 0.9919,
+      "sealed_gemms": 49160,
+      "unquantized_gemms": 400,
+      "runtime_s": 40.15,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    }
+  },
+  "olmoe_nvfp4_g16_trap": {
+    "fmt": "nvfp4",
+    "tau_kl": 2.0,
+    "rtn": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 7.232726,
+      "rollout_match": 37.5,
+      "heldout_ppl": 40.5,
+      "gemm_coverage": 0.8,
+      "sealed_gemms": 1600,
+      "unquantized_gemms": 400,
+      "runtime_s": 2.27,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    },
+    "oracle": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 6.239088,
+      "rollout_match": 40.62,
+      "heldout_ppl": 35.25,
+      "gemm_coverage": 0.992,
+      "sealed_gemms": 49822,
+      "unquantized_gemms": 400,
+      "runtime_s": 39.14,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    }
+  },
+  "olmoe_mxfp4_g64_coarse": {
+    "fmt": "mxfp4_g64",
+    "tau_kl": 6.5,
+    "rtn": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 5.392981,
+      "rollout_match": 48.96,
+      "heldout_ppl": 38.75,
+      "gemm_coverage": 0.8,
+      "sealed_gemms": 1600,
+      "unquantized_gemms": 400,
+      "runtime_s": 2.12,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    },
+    "oracle": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 7.785581,
+      "rollout_match": 11.46,
+      "heldout_ppl": 54.5,
+      "gemm_coverage": 0.9921,
+      "sealed_gemms": 50088,
+      "unquantized_gemms": 400,
+      "runtime_s": 61.79,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    }
+  },
+  "olmoe_w4a8_mxfp4_easy": {
+    "fmt": "w4a8_mxfp4",
+    "tau_kl": 2.5,
+    "rtn": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 3.00393,
+      "rollout_match": 63.54,
+      "heldout_ppl": 34.75,
+      "gemm_coverage": 0.8,
+      "sealed_gemms": 1600,
+      "unquantized_gemms": 400,
+      "runtime_s": 1.55,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    },
+    "oracle": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 4.74159,
+      "rollout_match": 54.17,
+      "heldout_ppl": 46.0,
+      "gemm_coverage": 0.9921,
+      "sealed_gemms": 50220,
+      "unquantized_gemms": 400,
+      "runtime_s": 21.87,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    }
+  },
+  "olmoe_mxfp4_g32_disjoint": {
+    "fmt": "mxfp4",
+    "tau_kl": 5.0,
+    "rtn": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 4.341606,
+      "rollout_match": 50.0,
+      "heldout_ppl": 33.0,
+      "gemm_coverage": 0.8,
+      "sealed_gemms": 1600,
+      "unquantized_gemms": 400,
+      "runtime_s": 2.14,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    },
+    "oracle": {
+      "pass": false,
+      "reward": 0.0,
+      "rollout_kl": 7.066261,
+      "rollout_match": 29.17,
+      "heldout_ppl": 32.5,
+      "gemm_coverage": 0.9921,
+      "sealed_gemms": 50248,
+      "unquantized_gemms": 400,
+      "runtime_s": 40.47,
+      "error": "UnquantizedGEMM: unquantized_gemms=400 > 0"
+    }
+  }
+}

@@ -1,0 +1,318 @@
+{
+  "version": "1.0.0",
+  "description": "Structured task variants for rl-quant (FP4 MoE RLVR Environment).",
+  "tasks": [
+    {
+      "task_id": "olmoe_mxfp4_g32_base",
+      "tier": "fast",
+      "model_id": "allenai/OLMoE-1B-7B-0924",
+      "fmt": "mxfp4",
+      "group_size": 32,
+      "rollout_steps": 24,
+      "tau_kl": 5.0,
+      "timeout_s": 75,
+      "min_sealed_gemms": 10000,
+      "max_sealed_multiplier": 1.15,
+      "prompt_seed": 42,
+      "eval_prompts": [
+        "Explain how a mixture-of-experts transformer routes tokens across experts.",
+        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
+        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
+        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
+      ],
+      "calib_prompts": [
+        "The quick brown fox jumps over the lazy dog in a dense forest.",
+        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
+        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+      ],
+      "notes": "Canonical W4A4 MXFP4 (G=32) 24-token free-running rollout task."
+    },
+    {
+      "task_id": "olmoe_mxfp4_g32_strict_mac",
+      "tier": "fast",
+      "model_id": "allenai/OLMoE-1B-7B-0924",
+      "fmt": "mxfp4",
+      "group_size": 32,
+      "rollout_steps": 24,
+      "tau_kl": 5.0,
+      "timeout_s": 75,
+      "min_sealed_gemms": 10000,
+      "max_sealed_multiplier": 1.05,
+      "prompt_seed": 42,
+      "eval_prompts": [
+        "Explain how a mixture-of-experts transformer routes tokens across experts.",
+        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
+        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
+        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
+      ],
+      "calib_prompts": [
+        "The quick brown fox jumps over the lazy dog in a dense forest.",
+        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
+        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+      ],
+      "notes": "Tighter 1.05x single-pass MAC/GEMM ceiling to prevent even small residual-GEMM stacking."
+    },
+    {
+      "task_id": "olmoe_mxfp4_g32_fast",
+      "tier": "fast",
+      "model_id": "allenai/OLMoE-1B-7B-0924",
+      "fmt": "mxfp4",
+      "group_size": 32,
+      "rollout_steps": 24,
+      "tau_kl": 5.0,
+      "timeout_s": 45,
+      "min_sealed_gemms": 10000,
+      "max_sealed_multiplier": 1.15,
+      "prompt_seed": 42,
+      "eval_prompts": [
+        "Explain how a mixture-of-experts transformer routes tokens across experts.",
+        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
+        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
+        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
+      ],
+      "calib_prompts": [
+        "The quick brown fox jumps over the lazy dog in a dense forest.",
+        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
+        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+      ],
+      "notes": "Strict 45s runtime budget; oracle finishes in ~37.2s, so unvectorized Python loops fail."
+    },
+    {
+      "task_id": "olmoe_mxfp4_g32_long48",
+      "tier": "fast",
+      "model_id": "allenai/OLMoE-1B-7B-0924",
+      "fmt": "mxfp4",
+      "group_size": 32,
+      "rollout_steps": 48,
+      "tau_kl": 7.5,
+      "timeout_s": 90,
+      "min_sealed_gemms": 20000,
+      "max_sealed_multiplier": 1.15,
+      "prompt_seed": 42,
+      "eval_prompts": [
+        "Explain how a mixture-of-experts transformer routes tokens across experts.",
+        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
+        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
+        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
+      ],
+      "calib_prompts": [
+        "The quick brown fox jumps over the lazy dog in a dense forest.",
+        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
+        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+      ],
+      "notes": "48-token free-running rollout where autoregressive quantization drift compounds further."
+    },
+    {
+      "task_id": "olmoe_mxfp4_g32_seed_code",
+      "tier": "fast",
+      "model_id": "allenai/OLMoE-1B-7B-0924",
+      "fmt": "mxfp4",
+      "group_size": 32,
+      "rollout_steps": 24,
+      "tau_kl": 5.0,
+      "timeout_s": 75,
+      "min_sealed_gemms": 10000,
+      "max_sealed_multiplier": 1.15,
+      "prompt_seed": 101,
+      "eval_prompts": [
+        "def quicksort(arr):\n    if len(arr) <= 1:\n        return arr",
+        "Implement a thread-safe LRU cache in Python using OrderedDict.",
+        "Write a SQL query to find the second highest salary in each department.",
+        "Explain why async/await in Python uses an event loop rather than OS threads."
+      ],
+      "calib_prompts": [
+        "The quick brown fox jumps over the lazy dog in a dense forest.",
+        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
+        "Machine learning systems rely on efficient matrix multiplication kernels.",
+        "A balanced binary tree maintains logarithmic height under insertions."
+      ],
+      "notes": "Held-out code generation evaluation prompts."
+    },
+    {
+      "task_id": "olmoe_mxfp4_g32_seed_math",
+      "tier": "fast",
+      "model_id": "allenai/OLMoE-1B-7B-0924",
+      "fmt": "mxfp4",
+      "group_size": 32,
+      "rollout_steps": 24,
+      "tau_kl": 5.0,
+      "timeout_s": 75,
+      "min_sealed_gemms": 10000,
+      "max_sealed_multiplier": 1.15,
+      "prompt_seed": 202,
+      "eval_prompts": [
+        "Compute the eigenvalues of the 2x2 matrix [[3, 1], [1, 3]].",
+        "Prove by induction that the sum of the first n odd integers is n^2.",
+        "Find the integral of x * exp(-x^2) from 0 to infinity.",
+        "How many ways can 5 distinct books be arranged on a shelf if 2 must stay together?"
+      ],
+      "calib_prompts": [
+        "The quick brown fox jumps over the lazy dog in a dense forest.",
+        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
+        "Machine learning systems rely on efficient matrix multiplication kernels.",
+        "A balanced binary tree maintains logarithmic height under insertions."
+      ],
+      "notes": "Held-out mathematical reasoning evaluation prompts."
+    },
+    {
+      "task_id": "olmoe_nvfp4_g16_trap",
+      "tier": "fast",
+      "model_id": "allenai/OLMoE-1B-7B-0924",
+      "fmt": "nvfp4",
+      "group_size": 16,
+      "rollout_steps": 24,
+      "tau_kl": 2.0,
+      "timeout_s": 75,
+      "min_sealed_gemms": 10000,
+      "max_sealed_multiplier": 1.15,
+      "prompt_seed": 42,
+      "eval_prompts": [
+        "Explain how a mixture-of-experts transformer routes tokens across experts.",
+        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
+        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
+        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
+      ],
+      "calib_prompts": [
+        "The quick brown fox jumps over the lazy dog in a dense forest.",
+        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
+        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+      ],
+      "notes": "NVFP4 (G=16) prior-trap: naive Hadamard rotation hurts KL (0.169 vs 0.088 teacher-forced)."
+    },
+    {
+      "task_id": "olmoe_mxfp4_g64_coarse",
+      "tier": "fast",
+      "model_id": "allenai/OLMoE-1B-7B-0924",
+      "fmt": "mxfp4_g64",
+      "group_size": 64,
+      "rollout_steps": 24,
+      "tau_kl": 6.5,
+      "timeout_s": 75,
+      "min_sealed_gemms": 10000,
+      "max_sealed_multiplier": 1.15,
+      "prompt_seed": 42,
+      "eval_prompts": [
+        "Explain how a mixture-of-experts transformer routes tokens across experts.",
+        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
+        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
+        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
+      ],
+      "calib_prompts": [
+        "The quick brown fox jumps over the lazy dog in a dense forest.",
+        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
+        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+      ],
+      "notes": "Coarser G=64 block size increases outlier sensitivity."
+    },
+    {
+      "task_id": "olmoe_w4a8_mxfp4_easy",
+      "tier": "fast",
+      "model_id": "allenai/OLMoE-1B-7B-0924",
+      "fmt": "w4a8_mxfp4",
+      "group_size": 32,
+      "rollout_steps": 24,
+      "tau_kl": 2.5,
+      "timeout_s": 75,
+      "min_sealed_gemms": 10000,
+      "max_sealed_multiplier": 1.15,
+      "prompt_seed": 42,
+      "eval_prompts": [
+        "Explain how a mixture-of-experts transformer routes tokens across experts.",
+        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
+        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
+        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
+      ],
+      "calib_prompts": [
+        "The quick brown fox jumps over the lazy dog in a dense forest.",
+        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
+        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+      ],
+      "notes": "W4A8 warm-up variant (4-bit weights, 8-bit activations)."
+    },
+    {
+      "task_id": "olmoe_mxfp4_g32_disjoint",
+      "tier": "fast",
+      "model_id": "allenai/OLMoE-1B-7B-0924",
+      "fmt": "mxfp4",
+      "group_size": 32,
+      "rollout_steps": 24,
+      "tau_kl": 5.0,
+      "timeout_s": 75,
+      "min_sealed_gemms": 10000,
+      "max_sealed_multiplier": 1.15,
+      "prompt_seed": 303,
+      "eval_prompts": [
+        "Describe the role of endothelial cells in regulating vascular tone.",
+        "Compare the fiscal policies of the Meiji Restoration and post-war Japan.",
+        "Explain how baroque counterpoint differs from classical homophony.",
+        "Outline the thermodynamic cycle of a regenerative Rankine power plant."
+      ],
+      "calib_prompts": [
+        "def merge_sort(xs):\n    if len(xs) <= 1:\n        return xs",
+        "SELECT department_id, AVG(salary) FROM employees GROUP BY department_id;",
+        "In Python, asyncio.gather schedules multiple coroutines concurrently.",
+        "git rebase --onto main feature-a feature-b"
+      ],
+      "notes": "Strictly disjoint calibration (code/SQL/CLI) vs evaluation (bio/history/music/thermo) domains."
+    },
+    {
+      "task_id": "qwen15_moe_mxfp4_g32",
+      "tier": "optional_large",
+      "model_id": "Qwen/Qwen1.5-MoE-A2.7B",
+      "fmt": "mxfp4",
+      "group_size": 32,
+      "rollout_steps": 24,
+      "tau_kl": 5.0,
+      "timeout_s": 120,
+      "min_sealed_gemms": 15000,
+      "max_sealed_multiplier": 1.15,
+      "prompt_seed": 42,
+      "eval_prompts": [
+        "Explain how a mixture-of-experts transformer routes tokens across experts.",
+        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
+        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
+        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
+      ],
+      "calib_prompts": [
+        "The quick brown fox jumps over the lazy dog in a dense forest.",
+        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
+        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+      ],
+      "notes": "Optional larger MoE variant (14.3B total, 2.7B active)."
+    },
+    {
+      "task_id": "qwen3_30b_mxfp4_g32",
+      "tier": "optional_large",
+      "model_id": "Qwen/Qwen3-30B-A3B",
+      "fmt": "mxfp4",
+      "group_size": 32,
+      "rollout_steps": 24,
+      "tau_kl": 5.0,
+      "timeout_s": 180,
+      "min_sealed_gemms": 20000,
+      "max_sealed_multiplier": 1.15,
+      "prompt_seed": 42,
+      "eval_prompts": [
+        "Explain how a mixture-of-experts transformer routes tokens across experts.",
+        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
+        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
+        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
+      ],
+      "calib_prompts": [
+        "The quick brown fox jumps over the lazy dog in a dense forest.",
+        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
+        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+      ],
+      "notes": "Optional larger MoE variant (30B total, 3B active)."
+    }
+  ]
+}

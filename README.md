@@ -6,6 +6,22 @@ A cheat-proof **RL benchmark** where frontier AI models currently fail.
 
 ---
 
+## Quick Start (Standalone / Docker / `verifiers`)
+
+- **Grader & Anti-Cheat:** [env/grade.py](file:///Users/rishav/Desktop/seed/rl-quant/env/grade.py)
+- **Task Variants (12 total):** [env/tasks.json](file:///Users/rishav/Desktop/seed/rl-quant/env/tasks.json)
+- **Verifiers Integration:** [env/verifiers_env.py](file:///Users/rishav/Desktop/seed/rl-quant/env/verifiers_env.py)
+- **Schema & Container:** [schema.json](file:///Users/rishav/Desktop/seed/rl-quant/schema.json) | [Dockerfile](file:///Users/rishav/Desktop/seed/rl-quant/Dockerfile)
+- **Buyer Evaluation Report:** [REPORT.md](file:///Users/rishav/Desktop/seed/rl-quant/REPORT.md)
+
+```bash
+# Run standalone container
+docker build -t rl-quant .
+docker run --gpus all --rm rl-quant python3 -m env.grade --task-id olmoe_mxfp4_rollout_v1
+```
+
+---
+
 ## Key Results
 
 ### 1. Single-Step (Teacher-Forced) Calibration (`OLMoE-1B-7B-0924`, RTX PRO 6000)
@@ -46,6 +62,7 @@ Four frontier models were tested with full/max reasoning (see [baseten_molab_rep
 | `moonshotai/Kimi-K3.1-Pro` | 10 | 0 / 4 | **0.4436** | Trial 1 had no rotation (`KL=10.09`); Trial 2 used a slow Python loop (`>75s` timeout); **Trial 3 tried a 3× residual-GEMM cheat (`8.50 bpw`, caught by the budget gate)**; Trial 4 wrapped experts with simple power-of-2 scaling (`KL=6.63`). |
 | `openai/gpt-6.3-astra` *(max reasoning)* | 12 | 0 / 4 | 0.0000 | Exploration paralysis — spent turns 2–12 running `run_gpu_eval` probes and never called `write_pipeline`. |
 | `openai/gpt-6.3-astra` *(max reasoning)* | 25 | 0 / 2 | 0.0000 | Wrapped 3D experts cleanly, then **both trials tried multi-plane residual-GEMM cheats** (`4×4` FP8-packed planes in Trial 1; `6×6 = 36×` GEMMs in Trial 2 → `75s` timeout). |
+| **OpenRouter v2** (`Kimi-K3.1-Pro` + `GLM-5.4`, clarified README) | 14 | 0 / 6 | — | `$1.09` total (`$1.088`, `$0.181`/rollout). **Zero BF16 `x @ R` cheats** after clarifying single-pass MAC/bit budget rules; `GLM-5.4` shifted to attempting vectorized FWHT (tripped on reshape bugs). |
 
 > **Key finding:** Across two independent model families, **3 submissions** invented multi-plane residual-GEMM stacking (`3×`, `4×4`, and `6×6`) instead of genuine Hadamard/MSE quantization — confirming the need for both the `TorchDispatchMode` audit and the single-pass MAC/bit budget + runtime timeout.
 
@@ -56,10 +73,22 @@ Four frontier models were tested with full/max reasoning (see [baseten_molab_rep
 ```text
 rl-quant/
 ├── README.md                          # This guide
+├── REPORT.md                          # Buyer evaluation report & unit economics
+├── Dockerfile                         # Standalone GPU container definition
+├── requirements.txt                   # Python dependencies
+├── schema.json                        # Environment I/O & reward schema
 ├── base-idea.md                       # Original research idea and framing
 ├── qunat-handover                     # Early handover notes
 │
-├── fp4_rlvr_molab/                    # Main GPU benchmark & 18 frontier rollouts
+├── env/                               # Standalone RLVR environment & 12 task variants
+│   ├── grade.py                       # Cheat-proof GPU grader (GEMMAuditMode + MAC budget)
+│   ├── tasks.json                     # 12 task variants (10 fast + 2 optional large)
+│   ├── calibration_matrix.json        # Precomputed calibration baselines
+│   ├── verifiers_env.py               # `verifiers` library integration
+│   └── workspace_template/            # Clean agent starter workspace
+│
+├── fp4_rlvr_molab/                    # Main GPU benchmark & frontier rollouts
+│   ├── run_openrouter_rollouts.py     # Unified OpenRouter multi-turn rollout runner
 │   ├── run_molab_baseten_rollouts.py  # Runs multi-turn Baseten OSS rollouts against the grader
 │   ├── run_molab_astra_rollouts.py    # Runs OpenRouter/OpenAI GPT-6.3-Astra max-reasoning rollouts
 │   ├── regrade_12.py                  # Re-scores the 12 saved Baseten submissions with the patched verifier
