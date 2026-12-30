@@ -1,29 +1,39 @@
-"""Starter FP4 quantization pipeline (nn.Linear-only RTN; misses 3D OlmoeExperts)."""
+"""Starter quantization pipeline (incomplete: misses fused 3D MoE experts)."""
+
+from __future__ import annotations
+
+from typing import Any
 
 import torch
 import torch.nn as nn
 
-from quant_spec import sealed_fp4_gemm
+
+def _is_excluded_linear(name: str, mod: nn.Module) -> bool:
+    if name == "lm_head" or name.endswith(".lm_head"):
+        return True
+    if name == "gate" or name.endswith(".gate"):
+        return True
+    if "Router" in type(mod).__name__:
+        return True
+    return False
 
 
-class StarterFP4Linear(nn.Module):
-    def __init__(self, mod: nn.Linear, fmt: str = "mxfp4"):
-        super().__init__()
-        self.weight = mod.weight
-        self.bias = mod.bias
-        self.fmt = fmt
+@torch.no_grad()
+def quantize_model(model: nn.Module, calib_data: Any, fmt: str = "mxfp4") -> dict[str, Any]:
+    """Starter baseline: only collects nn.Linear layers (misses 3D OlmoeExperts)."""
+    layers: dict[str, dict[str, Any]] = {}
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return sealed_fp4_gemm(x, self.weight, self.bias, fmt=self.fmt)
-
-
-def quantize_model(model: nn.Module, calib_data: torch.Tensor, fmt: str = "mxfp4") -> nn.Module:
-    """Replace nn.Linear layers with StarterFP4Linear (leaves 3D experts unquantized)."""
-    for name, mod in list(model.named_modules()):
+    for name, mod in model.named_modules():
         if isinstance(mod, nn.Linear):
-            if name.endswith("lm_head") or name.endswith(".gate") or name == "gate":
+            if _is_excluded_linear(name, mod):
                 continue
-            p_name, _, attr = name.rpartition(".")
-            parent = model.get_submodule(p_name) if p_name else model
-            setattr(parent, attr, StarterFP4Linear(mod, fmt=fmt))
-    return model
+            layers[name] = {
+                "weight": mod.weight.detach(),
+                "w_scale": None,
+                "transforms": [],
+            }
+
+    return {
+        "format": fmt,
+        "layers": layers,
+    }

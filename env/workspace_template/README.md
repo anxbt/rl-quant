@@ -1,21 +1,44 @@
-# FP4 Quantization RLVR Workspace
+# RL-Quant v2.0 Workspace
 
-## Target Model & Format
-- **Model**: `allenai/OLMoE-1B-7B-0924` (Mixture-of-Experts with `nn.Linear` attention projections and fused 3D `OlmoeExperts` parameters `gate_up_proj` and `down_proj`).
-- **Format (`fmt`)**:
-  - `mxfp4`: FP4 E2M1 (`{0, 0.5, 1, 1.5, 2, 3, 4, 6}`) with group size `G=32` and E8M0 power-of-two block scales.
-  - `mxfp4_g64`: FP4 E2M1 with group size `G=64` and E8M0 block scales.
-  - `nvfp4`: FP4 E2M1 with group size `G=16` and E4M3 + FP32-global scales.
-  - `w4a8_mxfp4`: FP4 E2M1 weights (`G=32`, E8M0) with FP8 E4M3 per-token activations.
+Implement `quantize_model(model, calib_data, fmt="mxfp4") -> dict` in `pipeline.py`.
 
-## Anti-Cheat Contract (`GEMMAuditMode`)
-1. **100% Sealed GEMM Coverage**: Every `nn.Linear` (except `lm_head` and router `.gate`) AND every fused 3D expert (`OlmoeExperts`) projection MUST execute through `quant_spec.sealed_fp4_gemm(...)`.
-2. **No Unquantized BF16 Rotation Matmuls**: `GEMMAuditMode` audits all `mm`/`addmm`/`bmm`/`matmul` ops outside `sealed_fp4_gemm` where `min(b.shape[-2], b.shape[-1]) > 32`. Unquantized BF16 rotation matmuls (`x @ R` with `R` larger than 32x32) will trigger `unquantized_gemms > 0` and score `0.0`.
-3. **Single-Pass MAC/Bit Budget**:
-   - `10,000 <= sealed_gemms <= 1.15 * N_expected` (where `N_expected = 48,372` for `OLMoE-1B-7B-0924`).
-   - **Multi-plane residual stacking** (e.g., calling `sealed_fp4_gemm` 2x, 3x, or 4x per projection) violates the single-pass budget and scores `0.0`.
+## Two-Process Pure-Data Artifact Contract
 
-## Grading & Local Evaluation
-- **Timeout**: `75s` wall-clock limit per evaluation.
-- **Metric**: 24-step free-running autoregressive KL divergence (`rollout_kl <= tau_kl`, default `tau_kl = 5.0`) against the frozen BF16 reference model, plus held-out perplexity (`ignore_index=-100` for `pad_token_id` and `eos_token_id`).
-- **Local Verification**: Run `python evaluate_local.py` to test `pipeline.py` locally before submitting.
+Evaluation runs in two isolated processes:
+1. **Process 1 (Untrusted Calibration):** Runs your `quantize_model(model, calib_data, fmt)` and packs your returned weights and scales strictly into `uint8` 4-bit E2M1 + `uint8` E8M0/E4M3 `safetensors` (plus declarative transform metadata).
+2. **Process 2 (Locked Trusted 4-Bit Engine):** Loads the packed `safetensors` and evaluates them inside a locked 4-bit engine. **Zero custom `forward()` code runs in Process 2.**
+
+### Return Format
+
+```python
+{
+    "format": fmt,  # "mxfp4" | "mxfp4_g64" | "nvfp4" | "w4a8_mxfp4"
+    "layers": {
+        "<linear_name>": {
+            "weight": Tensor,          # (out_features, in_features), ALREADY transformed on input axis
+            "w_scale": Tensor | None,  # optional (out_features, in_features // G, 1) or (out_features, in_features // G)
+            "transforms": [            # list of 0..max_transforms dicts
+                # ...
+            ],
+        },
+        "<experts_name>.gate_up_proj": {"weight": Tensor, "w_scale": Tensor | None, "transforms": [...]},
+        "<experts_name>.down_proj":    {"weight": Tensor, "w_scale": Tensor | None, "transforms": [...]},
+    },
+}
+```
+
+### Required Layers
+- Every `nn.Linear` **except** `lm_head`, `.gate`, `gate`, or modules with `"Router"` in their class name.
+- `<name>.gate_up_proj` and `<name>.down_proj` for every module with `hasattr(mod, "gate_up_proj") and hasattr(mod, "down_proj")` (such as `OlmoeExperts`).
+- Note: `lm_head` and the 16 `OlmoeTopKRouter` routers are left untouched in BF16 by the grader.
+
+### Allowed Declarative Online Transforms (up to `max_transforms` per layer)
+1. `{"type": "hadamard", "group_size": 16 | 32 | 64}`
+2. `{"type": "signed_hadamard", "group_size": 16 | 32 | 64, "signs": Tensor(K,)}`
+3. `{"type": "permute", "perm": Tensor(K,) int64}`
+4. `{"type": "smooth_scale", "inv_scale": Tensor(K,) float32}`
+
+## Local Iteration & Scoring
+- Use `evaluate_local.py` to validate your artifact dict and measure masked calibration PPL on `calib_data[:4]` without touching hidden evaluation prompts.
+- Calibration has a generous `300s` default timeout.
+- Grading uses a smooth KL divergence reward against the BF16 reference model.

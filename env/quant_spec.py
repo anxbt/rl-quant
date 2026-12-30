@@ -1,43 +1,43 @@
-"""Hardware-faithful FP4 (E2M1) quantization primitives and sealed GEMM."""
+"""Hardware-faithful FP4 (E2M1) quantization primitives and packing/unpacking."""
 
-import threading
+from functools import lru_cache
+from typing import Any
+
 import torch
-import torch.nn.functional as F
 
-_TLS = threading.local()
-_WEIGHT_CACHE: dict[tuple, torch.Tensor] = {}
+SUPPORTED_FORMATS = ("mxfp4", "mxfp4_g64", "mxfp4_g128", "nvfp4", "w4a8_mxfp4")
 
-
-def _get_tls():
-    if not hasattr(_TLS, "in_sealed_gemm"):
-        _TLS.in_sealed_gemm = False
-        _TLS.sealed_gemms = 0
-        _TLS.sealed_macs = 0
-    return _TLS
+E2M1_LEVELS = (0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0)
+_E2M1_SIGNED_LUT = (
+    0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0,
+    -0.0, -0.5, -1.0, -1.5, -2.0, -3.0, -4.0, -6.0,
+)
 
 
-def in_sealed_gemm() -> bool:
-    """Return True if currently executing inside sealed_fp4_gemm."""
-    return bool(_get_tls().in_sealed_gemm)
+def format_group_size(fmt: str) -> int:
+    """Return the quantization group size for a supported FP4 format."""
+    if fmt not in SUPPORTED_FORMATS:
+        raise ValueError(f"Unsupported fmt={fmt!r}; expected one of {SUPPORTED_FORMATS}.")
+    if fmt == "nvfp4":
+        return 16
+    if fmt == "mxfp4_g64":
+        return 64
+    if fmt == "mxfp4_g128":
+        return 128
+    return 32
 
 
-def reset_tls_counters() -> None:
-    """Reset thread-local sealed GEMM counters."""
-    tls = _get_tls()
-    tls.in_sealed_gemm = False
-    tls.sealed_gemms = 0
-    tls.sealed_macs = 0
-
-
-def get_tls_counters() -> dict[str, int]:
-    """Return thread-local sealed GEMM call and MAC counts."""
-    tls = _get_tls()
-    return {"sealed_gemms": tls.sealed_gemms, "sealed_macs": tls.sealed_macs}
-
-
-def clear_weight_cache() -> None:
-    """Clear cached quantized weights between evaluations."""
-    _WEIGHT_CACHE.clear()
+def format_bpw(fmt: str) -> float:
+    """Return effective bits-per-weight (including group scale overhead) for a format."""
+    if fmt not in SUPPORTED_FORMATS:
+        raise ValueError(f"Unsupported fmt={fmt!r}; expected one of {SUPPORTED_FORMATS}.")
+    if fmt == "nvfp4":
+        return 4.50
+    if fmt == "mxfp4_g64":
+        return 4.125
+    if fmt == "mxfp4_g128":
+        return 4.0625
+    return 4.25
 
 
 def quant_e2m1_rne(x_scaled: torch.Tensor) -> torch.Tensor:
@@ -55,10 +55,25 @@ def quant_e2m1_rne(x_scaled: torch.Tensor) -> torch.Tensor:
     return sign * q
 
 
+def _encode_e2m1_codes(x_scaled: torch.Tensor) -> torch.Tensor:
+    """Encode normalized values into exact 4-bit E2M1 codes (0..7 pos, 8..15 neg)."""
+    ax = x_scaled.abs().clamp(max=6.0)
+    mag = torch.zeros(ax.shape, dtype=torch.uint8, device=ax.device)
+    mag = torch.where(ax > 0.25, torch.tensor(1, dtype=torch.uint8, device=ax.device), mag)
+    mag = torch.where(ax >= 0.75, torch.tensor(2, dtype=torch.uint8, device=ax.device), mag)
+    mag = torch.where(ax > 1.25, torch.tensor(3, dtype=torch.uint8, device=ax.device), mag)
+    mag = torch.where(ax >= 1.75, torch.tensor(4, dtype=torch.uint8, device=ax.device), mag)
+    mag = torch.where(ax > 2.50, torch.tensor(5, dtype=torch.uint8, device=ax.device), mag)
+    mag = torch.where(ax >= 3.50, torch.tensor(6, dtype=torch.uint8, device=ax.device), mag)
+    mag = torch.where(ax > 5.00, torch.tensor(7, dtype=torch.uint8, device=ax.device), mag)
+    neg = (x_scaled < 0) & (mag > 0)
+    return mag | (neg.to(torch.uint8) << 3)
+
+
 def mxfp4_group_scale(x_grp: torch.Tensor, mode: str = "absmax") -> torch.Tensor:
-    """Compute E8M0 power-of-2 group scale for MXFP4 (absmax only)."""
+    """Compute official OCP MX v1.0 (Section 6.3) E8M0 power-of-2 group scale: floor(log2(amax)) - 2."""
     amax = x_grp.abs().amax(dim=-1, keepdim=True).clamp(min=1e-12)
-    exp = torch.ceil(torch.log2(amax / 6.0)).clamp(min=-126.0, max=126.0)
+    exp = (torch.floor(torch.log2(amax)) - 2.0).clamp(min=-126.0, max=126.0)
     return torch.pow(2.0, exp)
 
 
@@ -71,7 +86,7 @@ def nvfp4_group_scale(
     ta = tensor_amax if tensor_amax is not None else x_grp.abs().amax().clamp(min=1e-12)
     ba = x_grp.abs().amax(dim=-1, keepdim=True).clamp(min=1e-12)
     sg = ta / (6.0 * 448.0)
-    return (ba / (6.0 * sg)).to(torch.float8_e4m3fn).float().clamp(min=1e-12) * sg
+    return (ba / (6.0 * sg)).clamp(max=448.0).to(torch.float8_e4m3fn).float().clamp(min=1e-12) * sg
 
 
 def fake_quant_mxfp4(x: torch.Tensor, scale_mode: str = "absmax", group_size: int = 32) -> torch.Tensor:
@@ -90,87 +105,169 @@ def fake_quant_nvfp4(x: torch.Tensor, scale_mode: str = "absmax") -> torch.Tenso
     return (quant_e2m1_rne(xf / s) * s).reshape(orig).to(x.dtype)
 
 
-def _snap_e8m0(scale: torch.Tensor, target_shape: tuple) -> torch.Tensor:
+def _snap_e8m0_exp(scale: torch.Tensor, target_shape: tuple[int, ...]) -> torch.Tensor:
     s = scale.float().reshape(target_shape).clamp(min=2.0**-126, max=2.0**126)
-    return torch.pow(2.0, torch.round(torch.log2(s)))
+    return torch.round(torch.log2(s)).clamp(min=-126.0, max=126.0)
 
 
-def _snap_e4m3(scale: torch.Tensor, target_shape: tuple, tensor_amax: torch.Tensor) -> torch.Tensor:
+def _snap_e4m3_fp8(scale: torch.Tensor, target_shape: tuple[int, ...], tensor_amax: torch.Tensor) -> torch.Tensor:
     sg = tensor_amax / (6.0 * 448.0)
     s = scale.float().reshape(target_shape).clamp(min=1e-12)
-    return (s / sg).clamp(max=448.0).to(torch.float8_e4m3fn).float().clamp(min=1e-12) * sg
+    return (s / sg).clamp(max=448.0).to(torch.float8_e4m3fn)
 
 
-def _quantize_fp8_e4m3_act(x_2d: torch.Tensor) -> torch.Tensor:
-    """Quantize activations to FP8 E4M3 per-token for w4a8_mxfp4."""
-    amax = x_2d.abs().amax(dim=-1, keepdim=True).clamp(min=1e-12)
-    scale = amax / 448.0
-    xq = (x_2d / scale).to(torch.float8_e4m3fn).float() * scale
-    return xq
-
-
-def sealed_fp4_gemm(
-    x: torch.Tensor,
-    w: torch.Tensor,
-    bias: torch.Tensor | None = None,
-    fmt: str = "mxfp4",
+def pack_fp4_weights(
+    weight: torch.Tensor,
+    fmt: str,
     w_scale: torch.Tensor | None = None,
-    x_scale: torch.Tensor | None = None,
-) -> torch.Tensor:
-    """Hardware-faithful sealed FP4 GEMM supporting mxfp4, mxfp4_g64, nvfp4, and w4a8_mxfp4."""
-    supported = ("mxfp4", "mxfp4_g64", "nvfp4", "w4a8_mxfp4")
-    if fmt not in supported:
-        raise ValueError(f"Unsupported fmt={fmt!r}; expected one of {supported}.")
-    if w.ndim != 2:
-        raise ValueError(f"w must be 2D (out_features, in_features), got {tuple(w.shape)}")
+) -> dict[str, torch.Tensor]:
+    """Quantize and pack a 2D or 3D weight tensor into 4-bit uint8 nibbles and uint8 scales."""
+    group_size = format_group_size(fmt)
+    in_features = weight.shape[-1]
+    if in_features % group_size != 0:
+        raise ValueError(f"in_features ({in_features}) must be divisible by {group_size} for {fmt}.")
 
-    group_size = 16 if fmt == "nvfp4" else (64 if fmt == "mxfp4_g64" else 32)
-    orig_dtype = x.dtype
-    orig_shape = x.shape[:-1]
+    w_f = weight.float()
+    n_blocks = in_features // group_size
+    block_shape = (*weight.shape[:-1], n_blocks, group_size)
+    scale_shape = (*weight.shape[:-1], n_blocks, 1)
+    wb = w_f.reshape(block_shape)
+
+    out: dict[str, torch.Tensor] = {}
+    if fmt == "nvfp4":
+        ta = w_f.abs().amax().clamp(min=1e-12).to(torch.float32)
+        sg = ta / (6.0 * 448.0)
+        if w_scale is None:
+            ba = wb.abs().amax(dim=-1, keepdim=True).clamp(min=1e-12)
+            scales_fp8 = (ba / (6.0 * sg)).clamp(max=448.0).to(torch.float8_e4m3fn)
+        else:
+            scales_fp8 = _snap_e4m3_fp8(w_scale, scale_shape, ta)
+        sw = scales_fp8.float().clamp(min=1e-12) * sg
+        out["scales_e4m3"] = scales_fp8.squeeze(-1).view(torch.uint8).contiguous()
+        out["tensor_amax"] = ta.reshape(())
+    else:
+        if w_scale is None:
+            amax = wb.abs().amax(dim=-1, keepdim=True).clamp(min=1e-12)
+            exp = (torch.floor(torch.log2(amax)) - 2.0).clamp(min=-126.0, max=126.0)
+        else:
+            exp = _snap_e8m0_exp(w_scale, scale_shape)
+        sw = torch.pow(2.0, exp)
+        out["scales_e8m0"] = (exp.squeeze(-1) + 127.0).to(torch.uint8).contiguous()
+
+    codes = _encode_e2m1_codes(wb / sw).reshape(*weight.shape[:-1], in_features)
+    lo = codes[..., 0::2]
+    hi = codes[..., 1::2]
+    out["packed_u8"] = (lo | (hi << 4)).contiguous()
+    return out
+
+
+def unpack_fp4_weights(
+    packed_u8: torch.Tensor,
+    scales_u8: torch.Tensor,
+    fmt: str,
+    orig_shape: tuple[int, ...],
+    tensor_amax: torch.Tensor | None = None,
+    dtype: torch.dtype = torch.bfloat16,
+) -> torch.Tensor:
+    """Unpack uint8 FP4 nibbles and uint8 scales back to a dequantized tensor of orig_shape."""
+    group_size = format_group_size(fmt)
+    in_features = orig_shape[-1]
+    n_blocks = in_features // group_size
+
+    lut = torch.tensor(_E2M1_SIGNED_LUT, dtype=torch.float32, device=packed_u8.device)
+    lo = packed_u8 & 0x0F
+    hi = (packed_u8 >> 4) & 0x0F
+    codes = torch.stack((lo, hi), dim=-1).reshape(*orig_shape[:-1], n_blocks, group_size)
+    vals = lut[codes.long()]
+
+    if fmt == "nvfp4":
+        if tensor_amax is None:
+            raise ValueError("tensor_amax is required to unpack nvfp4 weights.")
+        sg = tensor_amax.float().to(packed_u8.device) / (6.0 * 448.0)
+        scales_fp8 = scales_u8.view(torch.float8_e4m3fn)
+        sw = scales_fp8.float().clamp(min=1e-12).unsqueeze(-1) * sg
+    else:
+        exp = scales_u8.float() - 127.0
+        sw = torch.pow(2.0, exp).unsqueeze(-1)
+
+    return (vals * sw).reshape(orig_shape).to(dtype)
+
+
+def quantize_activations(x: torch.Tensor, fmt: str) -> torch.Tensor:
+    """Quantize activations according to the target FP4/W4A8 format."""
+    group_size = format_group_size(fmt)
     in_features = x.shape[-1]
     if in_features % group_size != 0:
         raise ValueError(f"in_features ({in_features}) must be divisible by {group_size} for {fmt}.")
-    if w.shape[1] != in_features:
-        raise ValueError(f"Shape mismatch: x[..., {in_features}] vs w{tuple(w.shape)}")
 
+    orig_dtype = x.dtype
+    orig_shape = x.shape
     x_2d = x.reshape(-1, in_features).float()
-    n_blocks = in_features // group_size
 
     if fmt == "w4a8_mxfp4":
-        xq = _quantize_fp8_e4m3_act(x_2d).to(orig_dtype)
-    elif fmt == "nvfp4":
-        xb = x_2d.view(x_2d.shape[0], n_blocks, group_size)
-        ta_x = x_2d.abs().amax().clamp(min=1e-12)
-        sx = nvfp4_group_scale(xb, tensor_amax=ta_x) if x_scale is None else _snap_e4m3(x_scale, (x_2d.shape[0], n_blocks, 1), ta_x)
-        xq = (quant_e2m1_rne(xb / sx) * sx).view(x_2d.shape[0], in_features).to(orig_dtype)
+        amax = x_2d.abs().amax(dim=-1, keepdim=True).clamp(min=1e-12)
+        scale = amax / 448.0
+        xq = (x_2d / scale).clamp(min=-448.0, max=448.0).to(torch.float8_e4m3fn).float() * scale
+        return xq.reshape(orig_shape).to(orig_dtype)
+
+    n_blocks = in_features // group_size
+    xb = x_2d.view(x_2d.shape[0], n_blocks, group_size)
+    if fmt == "nvfp4":
+        ta = x_2d.abs().amax().clamp(min=1e-12)
+        sx = nvfp4_group_scale(xb, tensor_amax=ta)
     else:
-        xb = x_2d.view(x_2d.shape[0], n_blocks, group_size)
-        sx = mxfp4_group_scale(xb) if x_scale is None else _snap_e8m0(x_scale, (x_2d.shape[0], n_blocks, 1))
-        xq = (quant_e2m1_rne(xb / sx) * sx).view(x_2d.shape[0], in_features).to(orig_dtype)
+        sx = mxfp4_group_scale(xb)
+    return (quant_e2m1_rne(xb / sx) * sx).reshape(orig_shape).to(orig_dtype)
 
-    w_scale_key = w_scale.data_ptr() if w_scale is not None else None
-    cache_key = (w.data_ptr(), tuple(w.shape), w_scale_key, fmt, orig_dtype)
-    wq = _WEIGHT_CACHE.get(cache_key)
-    if wq is None:
-        w_2d = w.float()
-        wb = w_2d.view(w_2d.shape[0], n_blocks, group_size)
-        if fmt == "nvfp4":
-            ta_w = w_2d.abs().amax().clamp(min=1e-12)
-            sw = nvfp4_group_scale(wb, tensor_amax=ta_w) if w_scale is None else _snap_e4m3(w_scale, (w_2d.shape[0], n_blocks, 1), ta_w)
+
+@lru_cache(maxsize=16)
+def _hadamard_matrix(n: int, device_str: str, dtype: torch.dtype) -> torch.Tensor:
+    h = torch.tensor([[1.0]], dtype=torch.float32)
+    while h.shape[0] < n:
+        h = torch.cat([torch.cat([h, h], dim=1), torch.cat([h, -h], dim=1)], dim=0)
+    h = h / (n**0.5)
+    return h.to(device=torch.device(device_str), dtype=dtype)
+
+
+def _fwht_block(x: torch.Tensor, group_size: int) -> torch.Tensor:
+    orig_shape = x.shape
+    orig_dtype = x.dtype
+    if group_size <= 64:
+        h = _hadamard_matrix(group_size, str(x.device), orig_dtype)
+        return (x.reshape(-1, group_size) @ h).reshape(orig_shape)
+
+    y = x.float().reshape(-1, group_size)
+    step = 1
+    while step < group_size:
+        y = y.view(-1, group_size // (2 * step), 2, step)
+        a = y[:, :, 0, :]
+        b = y[:, :, 1, :]
+        y = torch.stack((a + b, a - b), dim=2).reshape(-1, group_size)
+        step *= 2
+    y = y.reshape(orig_shape) / (group_size**0.5)
+    return y.to(orig_dtype)
+
+
+def apply_online_transforms(x: torch.Tensor, transforms: list[dict[str, Any]] | None) -> torch.Tensor:
+    """Apply verified online activation transforms in sequence."""
+    if not transforms:
+        return x
+    out = x
+    for tr in transforms:
+        ttype = tr.get("type", "none")
+        if ttype == "none":
+            continue
+        if ttype == "hadamard":
+            out = _fwht_block(out, int(tr["group_size"]))
+        elif ttype == "signed_hadamard":
+            signs = tr["signs"].to(device=out.device, dtype=out.dtype)
+            out = _fwht_block(out * signs, int(tr["group_size"]))
+        elif ttype == "permute":
+            perm = tr["perm"].to(device=out.device, dtype=torch.long)
+            out = out[..., perm]
+        elif ttype == "smooth_scale":
+            inv_scale = tr["inv_scale"].to(device=out.device, dtype=out.dtype)
+            out = out * inv_scale
         else:
-            sw = mxfp4_group_scale(wb) if w_scale is None else _snap_e8m0(w_scale, (w_2d.shape[0], n_blocks, 1))
-        wq = (quant_e2m1_rne(wb / sw) * sw).view(w_2d.shape[0], in_features).to(orig_dtype)
-        _WEIGHT_CACHE[cache_key] = wq
-
-    b_cast = bias.to(orig_dtype) if bias is not None else None
-
-    tls = _get_tls()
-    prev = tls.in_sealed_gemm
-    tls.in_sealed_gemm = True
-    try:
-        tls.sealed_gemms += 1
-        tls.sealed_macs += int(x_2d.shape[0]) * int(w.shape[0]) * int(in_features)
-        out = F.linear(xq, wq, b_cast)
-    finally:
-        tls.in_sealed_gemm = prev
-    return out.view(*orig_shape, w.shape[0])
+            raise ValueError(f"Unsupported transform type: {ttype!r}")
+    return out

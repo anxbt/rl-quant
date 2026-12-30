@@ -1,72 +1,79 @@
-"""GPU calibration script for rl-quant task variants.
+"""Calibrate task tau_kl thresholds across starter, true 3D RTN, and oracle submissions.
 
-Loads env/tasks.json, runs BF16 reference, starter, RTN, and env/oracle_solution.py
-via env/grader.py for selected tasks (--tier fast or --task <task_id>), recommends
-a calibrated tau_kl, verifies oracle=1.0 and RTN fails, and writes
-env/calibration_matrix.json.
+Usage:
+    python -m env.calibrate_variants --tier fast [--update-tasks] [--task <id>]
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 from typing import Any
+
+from env.grader import grade_pipeline
 
 
 ENV_DIR = Path(__file__).resolve().parent
 TASKS_PATH = ENV_DIR / "tasks.json"
+MATRIX_PATH = ENV_DIR / "calibration_matrix.json"
+STARTER_PATH = ENV_DIR / "workspace_template" / "pipeline.py"
+RTN_PATH = ENV_DIR / "rtn_baseline.py"
 ORACLE_PATH = ENV_DIR / "oracle_solution.py"
-STARTER_PATH = ENV_DIR / "pipeline.py"
-OUTPUT_PATH = ENV_DIR / "calibration_matrix.json"
 
 
-def load_tasks(tier: str | None, task_id: str | None) -> list[dict[str, Any]]:
-    with TASKS_PATH.open("r", encoding="utf-8") as f:
-        data = json.load(f)
-    tasks = data["tasks"]
-    if task_id:
-        tasks = [t for t in tasks if t["task_id"] == task_id]
-        if not tasks:
-            raise ValueError(f"Unknown task_id: {task_id}")
-    elif tier:
-        tasks = [t for t in tasks if t.get("tier") == tier]
-    return tasks
+def _compute_reward(kl: float, tau_kl: float, beta: float) -> tuple[bool, float]:
+    passed = kl <= tau_kl
+    if passed:
+        return True, 1.0
+    return False, round(float(math.exp(-beta * max(0.0, kl - tau_kl))), 6)
 
 
-def recommend_tau_kl(oracle_kl: float, rtn_kl: float) -> float:
-    """Place tau_kl between oracle_kl and rtn_kl with headroom for oracle."""
-    if rtn_kl <= oracle_kl:
-        return round(oracle_kl * 1.2 + 0.25, 2)
-    return round(oracle_kl + 0.25 * (rtn_kl - oracle_kl), 2)
+def calibrate_task(task: dict[str, Any], update_task: bool = False) -> dict[str, Any]:
+    task_id = task["task_id"]
+    beta = float(task.get("beta", 50.0))
 
+    starter_res = grade_pipeline(STARTER_PATH, task)
+    assert starter_res.get("pass") is False, f"{task_id}: starter unexpectedly passed: {starter_res}"
+    err_str = str(starter_res.get("error") or "")
+    assert "MissingLayers" in err_str, f"{task_id}: starter did not fail with MissingLayers: {starter_res}"
 
-def calibrate_task(task: dict[str, Any]) -> dict[str, Any]:
-    import grader  # noqa: PLC0415 - GPU-side import
+    rtn_res = grade_pipeline(RTN_PATH, task)
+    assert rtn_res.get("error") is None, f"{task_id}: RTN baseline errored: {rtn_res}"
 
-    oracle_code = ORACLE_PATH.read_text(encoding="utf-8")
-    starter_code = STARTER_PATH.read_text(encoding="utf-8") if STARTER_PATH.exists() else ""
+    oracle_res = grade_pipeline(ORACLE_PATH, task)
+    assert oracle_res.get("error") is None, f"{task_id}: oracle errored: {oracle_res}"
 
-    bf16_res = grader.grade_baseline(task, mode="bf16")
-    starter_res = grader.grade_submission(starter_code, task) if starter_code else {"reward": 0.0}
-    rtn_res = grader.grade_baseline(task, mode="rtn")
-    oracle_res = grader.grade_submission(oracle_code, task)
+    rtn_kl = float(rtn_res["rollout_kl"])
+    oracle_kl = float(oracle_res["rollout_kl"])
+    gap = rtn_kl - oracle_kl
+    assert gap > 0.0, f"{task_id}: oracle_kl ({oracle_kl}) did not beat rtn_kl ({rtn_kl})"
 
-    oracle_kl = float(oracle_res.get("rollout_kl", 999.0))
-    rtn_kl = float(rtn_res.get("rollout_kl", 999.0))
-    rec_tau = recommend_tau_kl(oracle_kl, rtn_kl)
+    tau_kl = round(oracle_kl + 0.35 * gap, 4)
+    oracle_pass, oracle_reward = _compute_reward(oracle_kl, tau_kl, beta)
+    rtn_pass, rtn_reward = _compute_reward(rtn_kl, tau_kl, beta)
 
-    oracle_ok = float(oracle_res.get("reward", 0.0)) == 1.0
-    rtn_fails = float(rtn_res.get("reward", 0.0)) < 1.0
+    assert oracle_pass and oracle_reward == 1.0, (
+        f"{task_id}: oracle failed under calibrated tau_kl={tau_kl} (oracle_kl={oracle_kl})"
+    )
+    assert not rtn_pass, (
+        f"{task_id}: rtn unexpectedly passed under calibrated tau_kl={tau_kl} (rtn_kl={rtn_kl})"
+    )
+
+    rtn_res = {**rtn_res, "pass": rtn_pass, "reward": rtn_reward}
+    oracle_res = {**oracle_res, "pass": oracle_pass, "reward": oracle_reward}
+
+    if update_task:
+        task["tau_kl"] = tau_kl
+        task["beta"] = beta
 
     return {
-        "task_id": task["task_id"],
-        "tier": task["tier"],
-        "configured_tau_kl": task["tau_kl"],
-        "recommended_tau_kl": rec_tau,
-        "oracle_passes": oracle_ok,
-        "rtn_fails": rtn_fails,
-        "bf16": bf16_res,
+        "task_id": task_id,
+        "fmt": task["fmt"],
+        "tau_kl": tau_kl,
+        "beta": beta,
+        "kl_reduction_pct": round(100.0 * gap / max(rtn_kl, 1e-12), 2),
         "starter": starter_res,
         "rtn": rtn_res,
         "oracle": oracle_res,
@@ -74,19 +81,38 @@ def calibrate_task(task: dict[str, Any]) -> dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Calibrate rl-quant task variants on GPU.")
-    parser.add_argument("--tier", default="fast", choices=["fast", "optional_large", "all"])
-    parser.add_argument("--task", default=None, help="Single task_id to calibrate.")
-    parser.add_argument("--output", default=str(OUTPUT_PATH), help="Output JSON path.")
+    parser = argparse.ArgumentParser(description="Calibrate RL-Quant v2.0 task thresholds")
+    parser.add_argument("--tier", default="fast", help="Task tier filter (fast, optional_large, all)")
+    parser.add_argument("--task", default=None, help="Optional single task_id to calibrate")
+    parser.add_argument("--update-tasks", action="store_true", help="Update tau_kl in env/tasks.json")
     args = parser.parse_args()
 
-    tier_filter = None if args.tier == "all" else args.tier
-    tasks = load_tasks(tier=tier_filter, task_id=args.task)
-    results = [calibrate_task(t) for t in tasks]
+    raw_tasks = json.loads(TASKS_PATH.read_text(encoding="utf-8"))
+    tasks = raw_tasks["tasks"] if isinstance(raw_tasks, dict) and "tasks" in raw_tasks else raw_tasks
 
-    out_path = Path(args.output)
-    out_path.write_text(json.dumps({"results": results}, indent=2), encoding="utf-8")
-    print(f"Wrote {len(results)} calibrated task entries to {out_path}")
+    selected = [
+        t for t in tasks
+        if (args.task is not None and t["task_id"] == args.task)
+        or (args.task is None and (args.tier == "all" or t.get("tier") == args.tier))
+    ]
+
+    results = []
+    for t in selected:
+        row = calibrate_task(t, update_task=args.update_tasks)
+        results.append(row)
+        print(
+            f"[CALIB] {row['task_id']} ({row['fmt']}) | rtn_kl={row['rtn']['rollout_kl']:.4f} (rew={row['rtn']['reward']:.3f}) "
+            f"| ora_kl={row['oracle']['rollout_kl']:.4f} (rew={row['oracle']['reward']:.3f}) "
+            f"| tau_kl={row['tau_kl']:.4f} (-{row['kl_reduction_pct']:.1f}%)",
+            flush=True,
+        )
+
+    if args.update_tasks:
+        raw_tasks["tasks"] = tasks
+        TASKS_PATH.write_text(json.dumps(raw_tasks, indent=2) + "\n", encoding="utf-8")
+
+    MATRIX_PATH.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    print(f"Calibrated {len(results)} tasks -> {MATRIX_PATH}")
 
 
 if __name__ == "__main__":

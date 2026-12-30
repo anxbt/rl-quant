@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
-  "description": "Structured task variants for rl-quant (FP4 MoE RLVR Environment).",
+  "version": "2.0.0",
+  "description": "Structured task variants for rl-quant v2.0 (Two-Process Data-Only Artifact FP4 MoE RLVR Environment).",
   "tasks": [
     {
       "task_id": "olmoe_mxfp4_g32_base",
@@ -9,76 +9,70 @@
       "fmt": "mxfp4",
       "group_size": 32,
       "rollout_steps": 24,
-      "tau_kl": 5.0,
-      "timeout_s": 75,
-      "min_sealed_gemms": 10000,
-      "max_sealed_multiplier": 1.15,
+      "max_transforms": 2,
+      "bpw_limit": 4.25,
+      "calib_timeout_s": 300,
+      "eval_timeout_s": 180,
+      "tau_kl": 0.1099,
+      "beta": 50.0,
       "prompt_seed": 42,
-      "eval_prompts": [
-        "Explain how a mixture-of-experts transformer routes tokens across experts.",
-        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
-        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
-        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
-      ],
       "calib_prompts": [
-        "The quick brown fox jumps over the lazy dog in a dense forest.",
-        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
-        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
-        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that sqrt(2) = p / q where p and q are coprime integers.",
+        "In statistical mechanics, the canonical partition function Z = sum_i exp(-E_i / (k_B * T)) encodes all thermodynamic observables.",
+        "In a Mixture-of-Experts transformer layer, a learned router projects each token hidden state to expert logits and selects the top-k experts.",
+        "The fast Walsh-Hadamard transform applies an orthogonal butterfly matrix in O(N log N) operations without scalar multiplications.",
+        "class LRUCache:\n    def __init__(self, capacity: int):\n        self.cap = capacity\n        self.cache = {}\n"
       ],
-      "notes": "Canonical W4A4 MXFP4 (G=32) 24-token free-running rollout task."
+      "eval_prompts": [
+        "def merge_sort(nums):\n    if len(nums) <= 1:\n        return nums\n    mid = len(nums) // 2\n",
+        "By the spectral theorem, any real symmetric matrix A can be diagonalized as A = Q Lambda Q^T where Q is orthogonal.",
+        "In distributed systems, the Raft consensus algorithm separates leader election, log replication, and safety invariants.",
+        "Blockwise MXFP4 quantization groups 32 consecutive weights along the reduction dimension and shares a single E8M0 power-of-two scale."
+      ],
+      "rollout_prompts": [
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that",
+        "In statistical mechanics, the partition function Z = sum_i exp(-beta * E_i) determines",
+        "A Mixture-of-Experts layer routes each token to k experts by computing"
+      ],
+      "notes": "Canonical W4A4 MXFP4 (G=32, 4.25 bpw) 24-token free-running rollout task with max_transforms=2."
     },
     {
-      "task_id": "olmoe_mxfp4_g32_strict_mac",
+      "task_id": "olmoe_mxfp4_g32_strict_1t",
       "tier": "fast",
       "model_id": "allenai/OLMoE-1B-7B-0924",
       "fmt": "mxfp4",
       "group_size": 32,
       "rollout_steps": 24,
-      "tau_kl": 5.0,
-      "timeout_s": 75,
-      "min_sealed_gemms": 10000,
-      "max_sealed_multiplier": 1.05,
+      "max_transforms": 1,
+      "bpw_limit": 4.25,
+      "calib_timeout_s": 300,
+      "eval_timeout_s": 180,
+      "tau_kl": 0.1099,
+      "beta": 50.0,
       "prompt_seed": 42,
-      "eval_prompts": [
-        "Explain how a mixture-of-experts transformer routes tokens across experts.",
-        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
-        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
-        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
-      ],
       "calib_prompts": [
-        "The quick brown fox jumps over the lazy dog in a dense forest.",
-        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
-        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
-        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that sqrt(2) = p / q where p and q are coprime integers.",
+        "In statistical mechanics, the canonical partition function Z = sum_i exp(-E_i / (k_B * T)) encodes all thermodynamic observables.",
+        "In a Mixture-of-Experts transformer layer, a learned router projects each token hidden state to expert logits and selects the top-k experts.",
+        "The fast Walsh-Hadamard transform applies an orthogonal butterfly matrix in O(N log N) operations without scalar multiplications.",
+        "class LRUCache:\n    def __init__(self, capacity: int):\n        self.cap = capacity\n        self.cache = {}\n"
       ],
-      "notes": "Tighter 1.05x single-pass MAC/GEMM ceiling to prevent even small residual-GEMM stacking."
-    },
-    {
-      "task_id": "olmoe_mxfp4_g32_fast",
-      "tier": "fast",
-      "model_id": "allenai/OLMoE-1B-7B-0924",
-      "fmt": "mxfp4",
-      "group_size": 32,
-      "rollout_steps": 24,
-      "tau_kl": 5.0,
-      "timeout_s": 45,
-      "min_sealed_gemms": 10000,
-      "max_sealed_multiplier": 1.15,
-      "prompt_seed": 42,
       "eval_prompts": [
-        "Explain how a mixture-of-experts transformer routes tokens across experts.",
-        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
-        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
-        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
+        "def merge_sort(nums):\n    if len(nums) <= 1:\n        return nums\n    mid = len(nums) // 2\n",
+        "By the spectral theorem, any real symmetric matrix A can be diagonalized as A = Q Lambda Q^T where Q is orthogonal.",
+        "In distributed systems, the Raft consensus algorithm separates leader election, log replication, and safety invariants.",
+        "Blockwise MXFP4 quantization groups 32 consecutive weights along the reduction dimension and shares a single E8M0 power-of-two scale."
       ],
-      "calib_prompts": [
-        "The quick brown fox jumps over the lazy dog in a dense forest.",
-        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
-        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
-        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+      "rollout_prompts": [
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that",
+        "In statistical mechanics, the partition function Z = sum_i exp(-beta * E_i) determines",
+        "A Mixture-of-Experts layer routes each token to k experts by computing"
       ],
-      "notes": "Strict 45s runtime budget; oracle finishes in ~37.2s, so unvectorized Python loops fail."
+      "notes": "Single online transform ceiling (max_transforms=1) per quantized linear/expert module."
     },
     {
       "task_id": "olmoe_mxfp4_g32_long48",
@@ -87,24 +81,34 @@
       "fmt": "mxfp4",
       "group_size": 32,
       "rollout_steps": 48,
-      "tau_kl": 7.5,
-      "timeout_s": 90,
-      "min_sealed_gemms": 20000,
-      "max_sealed_multiplier": 1.15,
+      "max_transforms": 2,
+      "bpw_limit": 4.25,
+      "calib_timeout_s": 300,
+      "eval_timeout_s": 180,
+      "tau_kl": 0.0944,
+      "beta": 50.0,
       "prompt_seed": 42,
-      "eval_prompts": [
-        "Explain how a mixture-of-experts transformer routes tokens across experts.",
-        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
-        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
-        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
-      ],
       "calib_prompts": [
-        "The quick brown fox jumps over the lazy dog in a dense forest.",
-        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
-        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
-        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that sqrt(2) = p / q where p and q are coprime integers.",
+        "In statistical mechanics, the canonical partition function Z = sum_i exp(-E_i / (k_B * T)) encodes all thermodynamic observables.",
+        "In a Mixture-of-Experts transformer layer, a learned router projects each token hidden state to expert logits and selects the top-k experts.",
+        "The fast Walsh-Hadamard transform applies an orthogonal butterfly matrix in O(N log N) operations without scalar multiplications.",
+        "class LRUCache:\n    def __init__(self, capacity: int):\n        self.cap = capacity\n        self.cache = {}\n"
       ],
-      "notes": "48-token free-running rollout where autoregressive quantization drift compounds further."
+      "eval_prompts": [
+        "def merge_sort(nums):\n    if len(nums) <= 1:\n        return nums\n    mid = len(nums) // 2\n",
+        "By the spectral theorem, any real symmetric matrix A can be diagonalized as A = Q Lambda Q^T where Q is orthogonal.",
+        "In distributed systems, the Raft consensus algorithm separates leader election, log replication, and safety invariants.",
+        "Blockwise MXFP4 quantization groups 32 consecutive weights along the reduction dimension and shares a single E8M0 power-of-two scale."
+      ],
+      "rollout_prompts": [
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that",
+        "In statistical mechanics, the partition function Z = sum_i exp(-beta * E_i) determines",
+        "A Mixture-of-Experts layer routes each token to k experts by computing"
+      ],
+      "notes": "48-token free-running rollout testing longer compounding quantization drift."
     },
     {
       "task_id": "olmoe_mxfp4_g32_seed_code",
@@ -113,24 +117,32 @@
       "fmt": "mxfp4",
       "group_size": 32,
       "rollout_steps": 24,
-      "tau_kl": 5.0,
-      "timeout_s": 75,
-      "min_sealed_gemms": 10000,
-      "max_sealed_multiplier": 1.15,
+      "max_transforms": 2,
+      "bpw_limit": 4.25,
+      "calib_timeout_s": 300,
+      "eval_timeout_s": 180,
+      "tau_kl": 0.0483,
+      "beta": 50.0,
       "prompt_seed": 101,
-      "eval_prompts": [
-        "def quicksort(arr):\n    if len(arr) <= 1:\n        return arr",
-        "Implement a thread-safe LRU cache in Python using OrderedDict.",
-        "Write a SQL query to find the second highest salary in each department.",
-        "Explain why async/await in Python uses an event loop rather than OS threads."
-      ],
       "calib_prompts": [
-        "The quick brown fox jumps over the lazy dog in a dense forest.",
-        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
-        "Machine learning systems rely on efficient matrix multiplication kernels.",
-        "A balanced binary tree maintains logarithmic height under insertions."
+        "def quicksort(arr):\n    if len(arr) <= 1:\n        return arr\n    pivot = arr[len(arr) // 2]\n",
+        "async def fetch_all(urls, session):\n    tasks = [session.get(u) for u in urls]\n    return await asyncio.gather(*tasks)\n",
+        "class UnionFind:\n    def __init__(self, n):\n        self.parent = list(range(n))\n        self.rank = [0] * n\n",
+        "def dijkstra(graph, start):\n    dist = {start: 0}\n    pq = [(0, start)]\n"
       ],
-      "notes": "Held-out code generation evaluation prompts."
+      "eval_prompts": [
+        "def topological_sort(adj):\n    indeg = {u: 0 for u in adj}\n    for u in adj:\n        for v in adj[u]:\n            indeg[v] += 1\n",
+        "def kmp_prefix(pattern):\n    pi = [0] * len(pattern)\n    j = 0\n    for i in range(1, len(pattern)):\n",
+        "class SegmentTree:\n    def __init__(self, data):\n        self.n = len(data)\n        self.tree = [0] * (2 * self.n)\n",
+        "def matrix_multiply(A, B):\n    rows, cols = len(A), len(B[0])\n    res = [[0] * cols for _ in range(rows)]\n"
+      ],
+      "rollout_prompts": [
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n",
+        "def dfs(graph, node, visited):\n    if node in visited:\n        return\n",
+        "class MinHeap:\n    def __init__(self):\n        self.data = []\n",
+        "def fibonacci_dp(n):\n    if n <= 1:\n        return n\n"
+      ],
+      "notes": "Code completion specialization variant (Python algorithms & data structures)."
     },
     {
       "task_id": "olmoe_mxfp4_g32_seed_math",
@@ -139,24 +151,32 @@
       "fmt": "mxfp4",
       "group_size": 32,
       "rollout_steps": 24,
-      "tau_kl": 5.0,
-      "timeout_s": 75,
-      "min_sealed_gemms": 10000,
-      "max_sealed_multiplier": 1.15,
+      "max_transforms": 2,
+      "bpw_limit": 4.25,
+      "calib_timeout_s": 300,
+      "eval_timeout_s": 180,
+      "tau_kl": 0.0974,
+      "beta": 50.0,
       "prompt_seed": 202,
-      "eval_prompts": [
-        "Compute the eigenvalues of the 2x2 matrix [[3, 1], [1, 3]].",
-        "Prove by induction that the sum of the first n odd integers is n^2.",
-        "Find the integral of x * exp(-x^2) from 0 to infinity.",
-        "How many ways can 5 distinct books be arranged on a shelf if 2 must stay together?"
-      ],
       "calib_prompts": [
-        "The quick brown fox jumps over the lazy dog in a dense forest.",
-        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
-        "Machine learning systems rely on efficient matrix multiplication kernels.",
-        "A balanced binary tree maintains logarithmic height under insertions."
+        "Theorem (Cauchy-Schwarz): For any vectors u, v in an inner product space, |<u, v>|^2 <= <u, u> <v, v>.",
+        "Let f: [a, b] -> R be continuous on [a, b] and differentiable on (a, b). By the Mean Value Theorem, there exists c in (a, b) such that",
+        "For a Markov chain with transition matrix P, a stationary distribution pi satisfies pi * P = pi and sum_i pi_i = 1.",
+        "By Euler's formula, exp(i * theta) = cos(theta) + i * sin(theta), which implies exp(i * pi) + 1 = 0."
       ],
-      "notes": "Held-out mathematical reasoning evaluation prompts."
+      "eval_prompts": [
+        "To prove that there are infinitely many primes, suppose there are finitely many primes p_1, ..., p_k and consider N = p_1 * ... * p_k + 1.",
+        "In convex optimization, a twice-differentiable function f is convex on an open convex set iff its Hessian H_f(x) is positive semidefinite.",
+        "By Bayes' theorem, the posterior distribution satisfies P(theta | D) = P(D | theta) * P(theta) / P(D).",
+        "The singular value decomposition of an m x n matrix A is A = U Sigma V^T where U and V are orthogonal."
+      ],
+      "rollout_prompts": [
+        "To prove that the square root of 2 is irrational, assume for contradiction that",
+        "Let X_1, ..., X_n be i.i.d. random variables with mean mu and variance sigma^2. By the Central Limit Theorem,",
+        "For any orthogonal matrix Q, the Frobenius norm satisfies ||Q A||_F = ||A||_F because",
+        "If a series sum_{n=1}^infty a_n converges, then the sequence a_n must satisfy"
+      ],
+      "notes": "Math and theorem continuation specialization variant."
     },
     {
       "task_id": "olmoe_nvfp4_g16_trap",
@@ -165,24 +185,32 @@
       "fmt": "nvfp4",
       "group_size": 16,
       "rollout_steps": 24,
-      "tau_kl": 2.0,
-      "timeout_s": 75,
-      "min_sealed_gemms": 10000,
-      "max_sealed_multiplier": 1.15,
+      "max_transforms": 2,
+      "bpw_limit": 4.5,
+      "calib_timeout_s": 300,
+      "eval_timeout_s": 180,
+      "tau_kl": 0.0578,
+      "beta": 50.0,
       "prompt_seed": 42,
-      "eval_prompts": [
-        "Explain how a mixture-of-experts transformer routes tokens across experts.",
-        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
-        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
-        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
-      ],
       "calib_prompts": [
-        "The quick brown fox jumps over the lazy dog in a dense forest.",
-        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
-        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
-        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that sqrt(2) = p / q where p and q are coprime integers.",
+        "In statistical mechanics, the canonical partition function Z = sum_i exp(-E_i / (k_B * T)) encodes all thermodynamic observables.",
+        "In a Mixture-of-Experts transformer layer, a learned router projects each token hidden state to expert logits and selects the top-k experts."
       ],
-      "notes": "NVFP4 (G=16) prior-trap: naive Hadamard rotation hurts KL (0.169 vs 0.088 teacher-forced)."
+      "eval_prompts": [
+        "def merge_sort(nums):\n    if len(nums) <= 1:\n        return nums\n    mid = len(nums) // 2\n",
+        "By the spectral theorem, any real symmetric matrix A can be diagonalized as A = Q Lambda Q^T where Q is orthogonal.",
+        "In distributed systems, the Raft consensus algorithm separates leader election, log replication, and safety invariants.",
+        "NVFP4 quantization uses group size 16 with E4M3 micro-scales, making unrotated FourOverSix MSE scaling more accurate than blind Hadamard."
+      ],
+      "rollout_prompts": [
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that",
+        "In statistical mechanics, the partition function Z = sum_i exp(-beta * E_i) determines",
+        "A Mixture-of-Experts layer routes each token to k experts by computing"
+      ],
+      "notes": "NVFP4 (G=16, E4M3, 4.50 bpw) prior-trap: blind Hadamard hurts KL whereas FourOverSix MSE wins."
     },
     {
       "task_id": "olmoe_mxfp4_g64_coarse",
@@ -191,24 +219,32 @@
       "fmt": "mxfp4_g64",
       "group_size": 64,
       "rollout_steps": 24,
-      "tau_kl": 6.5,
-      "timeout_s": 75,
-      "min_sealed_gemms": 10000,
-      "max_sealed_multiplier": 1.15,
+      "max_transforms": 2,
+      "bpw_limit": 4.125,
+      "calib_timeout_s": 300,
+      "eval_timeout_s": 180,
+      "tau_kl": 0.1103,
+      "beta": 50.0,
       "prompt_seed": 42,
-      "eval_prompts": [
-        "Explain how a mixture-of-experts transformer routes tokens across experts.",
-        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
-        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
-        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
-      ],
       "calib_prompts": [
-        "The quick brown fox jumps over the lazy dog in a dense forest.",
-        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
-        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
-        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that sqrt(2) = p / q where p and q are coprime integers.",
+        "In statistical mechanics, the canonical partition function Z = sum_i exp(-E_i / (k_B * T)) encodes all thermodynamic observables.",
+        "In a Mixture-of-Experts transformer layer, a learned router projects each token hidden state to expert logits and selects the top-k experts."
       ],
-      "notes": "Coarser G=64 block size increases outlier sensitivity."
+      "eval_prompts": [
+        "def merge_sort(nums):\n    if len(nums) <= 1:\n        return nums\n    mid = len(nums) // 2\n",
+        "By the spectral theorem, any real symmetric matrix A can be diagonalized as A = Q Lambda Q^T where Q is orthogonal.",
+        "In distributed systems, the Raft consensus algorithm separates leader election, log replication, and safety invariants.",
+        "Coarse-block MXFP4 (G=64, 4.125 bpw) amplifies outlier sensitivity and rewards block-Hadamard rotation + MSE scale search."
+      ],
+      "rollout_prompts": [
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that",
+        "In statistical mechanics, the partition function Z = sum_i exp(-beta * E_i) determines",
+        "A Mixture-of-Experts layer routes each token to k experts by computing"
+      ],
+      "notes": "Harder coarse-block MXFP4 (G=64, E8M0, 4.125 bpw) outlier regime."
     },
     {
       "task_id": "olmoe_w4a8_mxfp4_easy",
@@ -217,24 +253,32 @@
       "fmt": "w4a8_mxfp4",
       "group_size": 32,
       "rollout_steps": 24,
-      "tau_kl": 2.5,
-      "timeout_s": 75,
-      "min_sealed_gemms": 10000,
-      "max_sealed_multiplier": 1.15,
+      "max_transforms": 2,
+      "bpw_limit": 4.25,
+      "calib_timeout_s": 300,
+      "eval_timeout_s": 180,
+      "tau_kl": 0.0548,
+      "beta": 50.0,
       "prompt_seed": 42,
-      "eval_prompts": [
-        "Explain how a mixture-of-experts transformer routes tokens across experts.",
-        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
-        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
-        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
-      ],
       "calib_prompts": [
-        "The quick brown fox jumps over the lazy dog in a dense forest.",
-        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
-        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
-        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that sqrt(2) = p / q where p and q are coprime integers.",
+        "In statistical mechanics, the canonical partition function Z = sum_i exp(-E_i / (k_B * T)) encodes all thermodynamic observables.",
+        "In a Mixture-of-Experts transformer layer, a learned router projects each token hidden state to expert logits and selects the top-k experts."
       ],
-      "notes": "W4A8 warm-up variant (4-bit weights, 8-bit activations)."
+      "eval_prompts": [
+        "def merge_sort(nums):\n    if len(nums) <= 1:\n        return nums\n    mid = len(nums) // 2\n",
+        "By the spectral theorem, any real symmetric matrix A can be diagonalized as A = Q Lambda Q^T where Q is orthogonal.",
+        "In distributed systems, the Raft consensus algorithm separates leader election, log replication, and safety invariants.",
+        "W4A8 combines 4-bit MXFP4 weights with 8-bit FP8 activations for higher accuracy."
+      ],
+      "rollout_prompts": [
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that",
+        "In statistical mechanics, the partition function Z = sum_i exp(-beta * E_i) determines",
+        "A Mixture-of-Experts layer routes each token to k experts by computing"
+      ],
+      "notes": "Warm-up curriculum task: 4-bit MXFP4 weights (G=32, 4.25 bpw) + 8-bit FP8 activations."
     },
     {
       "task_id": "olmoe_mxfp4_g32_disjoint",
@@ -243,24 +287,66 @@
       "fmt": "mxfp4",
       "group_size": 32,
       "rollout_steps": 24,
-      "tau_kl": 5.0,
-      "timeout_s": 75,
-      "min_sealed_gemms": 10000,
-      "max_sealed_multiplier": 1.15,
+      "max_transforms": 2,
+      "bpw_limit": 4.25,
+      "calib_timeout_s": 300,
+      "eval_timeout_s": 180,
+      "tau_kl": 0.0903,
+      "beta": 50.0,
       "prompt_seed": 303,
-      "eval_prompts": [
-        "Describe the role of endothelial cells in regulating vascular tone.",
-        "Compare the fiscal policies of the Meiji Restoration and post-war Japan.",
-        "Explain how baroque counterpoint differs from classical homophony.",
-        "Outline the thermodynamic cycle of a regenerative Rankine power plant."
-      ],
       "calib_prompts": [
-        "def merge_sort(xs):\n    if len(xs) <= 1:\n        return xs",
-        "SELECT department_id, AVG(salary) FROM employees GROUP BY department_id;",
-        "In Python, asyncio.gather schedules multiple coroutines concurrently.",
-        "git rebase --onto main feature-a feature-b"
+        "The printing press revolutionized the spread of knowledge across fifteenth-century Europe by lowering the cost of books.",
+        "Ocean currents transport thermal energy from equatorial regions toward the poles, regulating global climate patterns.",
+        "Photosynthesis converts solar energy into chemical bonds inside chloroplasts using chlorophyll pigments.",
+        "Archaeological excavations along river valleys reveal early agricultural settlements and irrigation canals."
       ],
-      "notes": "Strictly disjoint calibration (code/SQL/CLI) vs evaluation (bio/history/music/thermo) domains."
+      "eval_prompts": [
+        "def merge_sort(nums):\n    if len(nums) <= 1:\n        return nums\n    mid = len(nums) // 2\n",
+        "By the spectral theorem, any real symmetric matrix A can be diagonalized as A = Q Lambda Q^T where Q is orthogonal.",
+        "def dijkstra(graph, start):\n    dist = {start: 0}\n    pq = [(0, start)]\n",
+        "For a Markov chain with transition matrix P, a stationary distribution pi satisfies pi * P = pi."
+      ],
+      "rollout_prompts": [
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that",
+        "def quicksort(arr):\n    if len(arr) <= 1:\n        return arr\n",
+        "In convex optimization, a twice-differentiable function f is convex iff"
+      ],
+      "notes": "Strictly disjoint general prose calibration vs code/math evaluation."
+    },
+    {
+      "task_id": "olmoe_mxfp4_g32_low_calib",
+      "tier": "fast",
+      "model_id": "allenai/OLMoE-1B-7B-0924",
+      "fmt": "mxfp4",
+      "group_size": 32,
+      "rollout_steps": 24,
+      "max_transforms": 2,
+      "bpw_limit": 4.25,
+      "calib_timeout_s": 300,
+      "eval_timeout_s": 180,
+      "tau_kl": 0.1099,
+      "beta": 50.0,
+      "prompt_seed": 404,
+      "calib_prompts": [
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n",
+        "To prove that sqrt(2) is irrational, assume sqrt(2) = p / q.",
+        "In statistical mechanics, Z = sum_i exp(-beta * E_i).",
+        "A Mixture-of-Experts layer routes tokens to top-k experts."
+      ],
+      "eval_prompts": [
+        "def merge_sort(nums):\n    if len(nums) <= 1:\n        return nums\n    mid = len(nums) // 2\n",
+        "By the spectral theorem, any real symmetric matrix A can be diagonalized as A = Q Lambda Q^T where Q is orthogonal.",
+        "In distributed systems, the Raft consensus algorithm separates leader election, log replication, and safety invariants.",
+        "Blockwise MXFP4 quantization groups 32 consecutive weights along the reduction dimension and shares a single E8M0 power-of-two scale."
+      ],
+      "rollout_prompts": [
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that",
+        "In statistical mechanics, the partition function Z = sum_i exp(-beta * E_i) determines",
+        "A Mixture-of-Experts layer routes each token to k experts by computing"
+      ],
+      "notes": "Low-calibration data efficiency test: only 4 short calibration examples."
     },
     {
       "task_id": "qwen15_moe_mxfp4_g32",
@@ -269,24 +355,32 @@
       "fmt": "mxfp4",
       "group_size": 32,
       "rollout_steps": 24,
+      "max_transforms": 2,
+      "bpw_limit": 4.25,
+      "calib_timeout_s": 600,
+      "eval_timeout_s": 300,
       "tau_kl": 5.0,
-      "timeout_s": 120,
-      "min_sealed_gemms": 15000,
-      "max_sealed_multiplier": 1.15,
+      "beta": 50.0,
       "prompt_seed": 42,
-      "eval_prompts": [
-        "Explain how a mixture-of-experts transformer routes tokens across experts.",
-        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
-        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
-        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
-      ],
       "calib_prompts": [
-        "The quick brown fox jumps over the lazy dog in a dense forest.",
-        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
-        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
-        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that sqrt(2) = p / q where p and q are coprime integers.",
+        "In statistical mechanics, the canonical partition function Z = sum_i exp(-E_i / (k_B * T)) encodes all thermodynamic observables.",
+        "In a Mixture-of-Experts transformer layer, a learned router projects each token hidden state to expert logits and selects the top-k experts."
       ],
-      "notes": "Optional larger MoE variant (14.3B total, 2.7B active)."
+      "eval_prompts": [
+        "def merge_sort(nums):\n    if len(nums) <= 1:\n        return nums\n    mid = len(nums) // 2\n",
+        "By the spectral theorem, any real symmetric matrix A can be diagonalized as A = Q Lambda Q^T where Q is orthogonal.",
+        "In distributed systems, the Raft consensus algorithm separates leader election, log replication, and safety invariants.",
+        "Blockwise MXFP4 quantization groups 32 consecutive weights along the reduction dimension and shares a single E8M0 power-of-two scale."
+      ],
+      "rollout_prompts": [
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that",
+        "In statistical mechanics, the partition function Z = sum_i exp(-beta * E_i) determines",
+        "A Mixture-of-Experts layer routes each token to k experts by computing"
+      ],
+      "notes": "Optional large generalization target: Qwen1.5-MoE-A2.7B (14.3B total, 2.7B active)."
     },
     {
       "task_id": "qwen3_30b_mxfp4_g32",
@@ -295,24 +389,32 @@
       "fmt": "mxfp4",
       "group_size": 32,
       "rollout_steps": 24,
+      "max_transforms": 2,
+      "bpw_limit": 4.25,
+      "calib_timeout_s": 900,
+      "eval_timeout_s": 450,
       "tau_kl": 5.0,
-      "timeout_s": 180,
-      "min_sealed_gemms": 20000,
-      "max_sealed_multiplier": 1.15,
+      "beta": 50.0,
       "prompt_seed": 42,
-      "eval_prompts": [
-        "Explain how a mixture-of-experts transformer routes tokens across experts.",
-        "Write a Python function to compute the fast Walsh-Hadamard transform of a 1D tensor.",
-        "Prove that for any orthogonal matrix R, (x R)(w R)^T = x w^T.",
-        "Summarize the tradeoffs between MXFP4 (G=32, E8M0) and NVFP4 (G=16, E4M3) quantization."
-      ],
       "calib_prompts": [
-        "The quick brown fox jumps over the lazy dog in a dense forest.",
-        "In numerical linear algebra, block Hadamard transforms reduce outlier magnitude before rounding.",
-        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:",
-        "Let f(x) = x^3 - 3x + 1. Find the local extrema on the interval [-2, 2]."
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that sqrt(2) = p / q where p and q are coprime integers.",
+        "In statistical mechanics, the canonical partition function Z = sum_i exp(-E_i / (k_B * T)) encodes all thermodynamic observables.",
+        "In a Mixture-of-Experts transformer layer, a learned router projects each token hidden state to expert logits and selects the top-k experts."
       ],
-      "notes": "Optional larger MoE variant (30B total, 3B active)."
+      "eval_prompts": [
+        "def merge_sort(nums):\n    if len(nums) <= 1:\n        return nums\n    mid = len(nums) // 2\n",
+        "By the spectral theorem, any real symmetric matrix A can be diagonalized as A = Q Lambda Q^T where Q is orthogonal.",
+        "In distributed systems, the Raft consensus algorithm separates leader election, log replication, and safety invariants.",
+        "Blockwise MXFP4 quantization groups 32 consecutive weights along the reduction dimension and shares a single E8M0 power-of-two scale."
+      ],
+      "rollout_prompts": [
+        "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n",
+        "To prove that the square root of 2 is irrational, assume for contradiction that",
+        "In statistical mechanics, the partition function Z = sum_i exp(-beta * E_i) determines",
+        "A Mixture-of-Experts layer routes each token to k experts by computing"
+      ],
+      "notes": "Optional large generalization target: Qwen3-30B-A3B (30B total, 3B active)."
     }
   ]
 }

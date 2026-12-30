@@ -1,68 +1,78 @@
-"""Local evaluation helper for workspace_template/pipeline.py."""
+"""Local validation and masked calibration PPL helper for workspace_template."""
 
-import json
-import os
-from pathlib import Path
+from __future__ import annotations
+
+import argparse
+from typing import Any
 
 import torch
 import torch.nn.functional as F
-from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from pipeline import quantize_model
-import quant_spec
+from env import artifact as artifact_mod
+from env import quant_spec
 
 
-def compute_ppl(model, eval_ids: torch.Tensor, pad_token_id: int | None, eos_token_id: int | None) -> float:
-    with torch.no_grad():
-        logits = model(eval_ids).logits
-        shift_logits = logits[:, :-1, :].contiguous()
-        shift_labels = eval_ids[:, 1:].contiguous()
-        if pad_token_id is not None:
-            shift_labels = shift_labels.masked_fill(shift_labels == pad_token_id, -100)
-        if eos_token_id is not None and eos_token_id != pad_token_id:
-            shift_labels = shift_labels.masked_fill(shift_labels == eos_token_id, -100)
+@torch.no_grad()
+def evaluate_local(
+    model: torch.nn.Module,
+    calib_data: list[dict[str, torch.Tensor]],
+    quantize_fn: Any,
+    fmt: str = "mxfp4",
+) -> dict[str, Any]:
+    """Validate artifact dict and compute masked calibration PPL on calib_data[:4]."""
+    art = quantize_fn(model, calib_data, fmt=fmt)
+    if hasattr(artifact_mod, "validate_artifact"):
+        artifact_mod.validate_artifact(art, model, fmt=fmt)
+
+    if hasattr(artifact_mod, "apply_artifact_to_model"):
+        eval_model = artifact_mod.apply_artifact_to_model(model, art)
+    else:
+        eval_model = model
+
+    eval_model.eval()
+    device = next(eval_model.parameters()).device
+    total_nll = 0.0
+    total_tokens = 0
+
+    for batch in calib_data[:4]:
+        input_ids = batch["input_ids"].to(device)
+        attention_mask = batch.get("attention_mask")
+        if attention_mask is not None:
+            attention_mask = attention_mask.to(device)
+            outputs = eval_model(input_ids=input_ids, attention_mask=attention_mask)
+        else:
+            outputs = eval_model(input_ids=input_ids)
+
+        logits = outputs.logits[:, :-1, :].contiguous()
+        labels = input_ids[:, 1:].contiguous()
+        if attention_mask is not None:
+            mask = attention_mask[:, 1:].contiguous()
+            labels = labels.masked_fill(mask == 0, -100)
+
         loss = F.cross_entropy(
-            shift_logits.view(-1, shift_logits.size(-1)),
-            shift_labels.view(-1),
+            logits.view(-1, logits.size(-1)),
+            labels.view(-1),
             ignore_index=-100,
+            reduction="sum",
         )
-        return float(torch.exp(loss).item())
+        valid = int((labels != -100).sum().item())
+        total_nll += float(loss.item())
+        total_tokens += valid
+
+    ppl = float(torch.exp(torch.tensor(total_nll / max(total_tokens, 1))).item())
+    return {
+        "format": fmt,
+        "num_layers": len(art.get("layers", {})),
+        "calib_ppl": ppl,
+        "tokens": total_tokens,
+    }
 
 
 def main() -> None:
-    model_id = os.environ.get("RL_QUANT_MODEL", "allenai/OLMoE-1B-7B-0924")
-    fmt = os.environ.get("RL_QUANT_FMT", "mxfp4")
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-
-    tok = AutoTokenizer.from_pretrained(model_id)
-    if tok.pad_token_id is None:
-        tok.pad_token = tok.eos_token
-
-    model = AutoModelForCausalLM.from_pretrained(
-        model_id,
-        torch_dtype=torch.bfloat16,
-        device_map=device,
-    )
-    model.eval()
-
-    calib_path = Path("calib_data.pt")
-    if calib_path.exists():
-        calib_ids = torch.load(calib_path, map_location=device)
-    else:
-        calib_ids = tok(
-            ["def hello():\n    return 'world'\n"] * 4,
-            return_tensors="pt",
-            padding=True,
-            truncation=True,
-            max_length=128,
-        ).input_ids.to(device)
-
-    quant_spec.reset_tls_counters()
-    q_model = quantize_model(model, calib_ids, fmt=fmt)
-    q_model.eval()
-    ppl = compute_ppl(q_model, calib_ids, tok.pad_token_id, tok.eos_token_id)
-    counters = quant_spec.get_tls_counters()
-    print(json.dumps({"ppl": round(ppl, 4), **counters}))
+    parser = argparse.ArgumentParser(description="Local artifact validation & calibration PPL")
+    parser.add_argument("--fmt", default="mxfp4")
+    args = parser.parse_args()
+    print(f"Loaded evaluate_local helper for fmt={args.fmt} (quant_spec={quant_spec.__name__})")
 
 
 if __name__ == "__main__":
