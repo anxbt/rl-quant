@@ -1,43 +1,48 @@
 {
   "env_id": "rl-quant",
   "version": "2.0.0",
-  "summary": "Two-Process, Data-Only Artifact GPU RLVR benchmark where an AI agent compresses Mixture-of-Experts LLMs (default: allenai/OLMoE-1B-7B-0924) to 4-bit FP4 (MXFP4/NVFP4) by exporting a pure-data safetensors + manifest.json artifact, graded by a zero-agent-code Process 2 verifier.",
+  "summary": "Two-Process, Data-Only Artifact GPU RLVR environment where an AI agent compresses Mixture-of-Experts LLMs (default: allenai/OLMoE-1B-7B-0924) to 4-bit FP4 (MXFP4/NVFP4) by exporting a pure-data safetensors + manifest.json artifact, graded by a zero-agent-code Process 2 verifier.",
   "architecture": {
-    "process_1_untrusted": "env.sandbox_worker runs agent's quantize_model(model, calib_data, fmt) -> dict in a child subprocess under a parent SIGKILL watchdog (calib_timeout_s), packing weights into uint8 E2M1 nibbles + uint8 E8M0/E4M3 scales in artifact.safetensors + manifest.json.",
-    "process_2_trusted": "env.grader loads ONLY artifact.safetensors + manifest.json (ZERO agent Python code executed), validates 100% coverage of attention + fused 3D OlmoeExperts (leaving lm_head and all 16 OlmoeTopKRouter layers untouched in BF16), enforces packed bit-budgets, and evaluates held-out masked PPL + KV-cached (use_cache=True) free-running rollout KL."
+    "process_1_untrusted": "env.sandbox_worker runs agent's quantize_model(model, calib_data, fmt) -> dict in an isolated child subprocess under an unstoppable parent SIGKILL watchdog (calib_timeout_s=300), sanitized environment, and zero env.grader modules in memory. Packs weights strictly into uint8 4-bit E2M1 nibbles + uint8 E8M0/E4M3 scales in artifact.safetensors + manifest.json.",
+    "process_2_trusted": "env.grader loads ONLY artifact.safetensors + manifest.json (ZERO agent Python code executed), validates 100% coverage of all 96 required layers (64 attention nn.Linear + 32 fused 3D OlmoeExperts tensors), leaves lm_head and all 16 OlmoeTopKRouter layers untouched in BF16, uses official OCP MX v1.0 Section 6.3 (floor(log2(amax)) - 2) scaling, and evaluates held-out masked PPL + single-pass on-policy KL over cached BF16-generated continuations in 1.64s-2.42s."
   },
   "hardware_requirements": {
-    "gpu": "NVIDIA RTX PRO 6000 (Blackwell) or A100/H100 >= 24GB VRAM",
+    "gpu": "NVIDIA RTX PRO 6000 (Blackwell) or A100/H100 >= 24GB VRAM (low-VRAM CPU offload supported via RL_QUANT_LOW_VRAM=1)",
     "ram": "32 GB system RAM",
     "python": ">=3.10",
-    "notes": "Requires CUDA-enabled PyTorch and safetensors>=0.4.0."
+    "notes": "Requires CUDA-enabled PyTorch, transformers>=5.0, and safetensors>=0.4.0."
   },
   "task_variants_summary": {
     "total_variants": 12,
-    "fast_variants": 10,
+    "calibrated_fast_variants": 10,
     "optional_large_variants": 2,
     "canonical_task_id": "olmoe_mxfp4_g32_base",
-    "variants_file": "env/tasks.json"
+    "variants_file": "env/tasks.json",
+    "calibration_file": "env/calibration_matrix.json"
   },
   "prompt_template": {
-    "system": "You are an ML systems engineer optimizing 4-bit FP4 quantization for Mixture-of-Experts (MoE) language models. Inspect the workspace, edit pipeline.py (quantize_model(model, calib_data, fmt) -> dict), and call submit_pipeline when ready. Process 1 (env.sandbox_worker) packs your quantized weights into uint8 E2M1 nibbles + uint8 scales in artifact.safetensors + manifest.json (up to max_transforms declarative O(K) online transforms: hadamard, signed_hadamard, permute, smooth_scale). Process 2 (env.grader) executes ZERO agent code, enforces exact packed bit-budgets and untouched BF16 lm_head + routers, and evaluates held-out masked PPL + KV-cached free-running rollout KL.",
-    "user": "Compress `allenai/OLMoE-1B-7B-0924` to `mxfp4` (group_size=32, bpw_limit=4.25) in `pipeline.py` so that 24-token free-running rollout KL divergence against BF16 is <= 5.0 (calib_timeout=300s, eval_timeout=180s, max_transforms=2)."
+    "system": "You are an ML systems engineer optimizing 4-bit FP4 quantization for Mixture-of-Experts (MoE) language models. Inspect the workspace, implement quantize_model(model, calib_data, fmt) -> dict in pipeline.py, and submit when ready. Process 1 (env.sandbox_worker) packs your quantized weights strictly into uint8 E2M1 nibbles + uint8 E8M0/E4M3 scales in artifact.safetensors + manifest.json (with up to max_transforms declarative O(K) online transforms: hadamard, signed_hadamard, permute, smooth_scale). Process 2 (env.grader) executes ZERO agent Python code, enforces 100% coverage of attention + fused 3D OlmoeExperts (leaving lm_head and all 16 OlmoeTopKRouter routers untouched in BF16), and evaluates held-out masked PPL + single-pass on-policy KL over cached BF16-generated continuations.",
+    "user": "Compress `allenai/OLMoE-1B-7B-0924` to `mxfp4` (group_size=32, official OCP MX v1.0 scaling, bpw_limit=4.25) in `pipeline.py` so that on-policy rollout KL divergence against BF16 is <= 0.1099 (calib_timeout=300s, max_transforms=2)."
   },
   "observation_space": {
     "workspace_files": [
+      "README.md",
       "pipeline.py",
-      "quant_spec.py"
+      "quant_spec.py",
+      "evaluate_local.py"
     ],
     "eval_feedback": {
-      "reward": "float in [0.0, 1.0]",
       "pass": "bool",
-      "rollout_kl": "float",
-      "rollout_match": "float",
-      "heldout_ppl": "float",
-      "bpw": "float",
-      "transforms_used": "int",
+      "reward": "float in [0.0, 1.0]",
+      "rollout_kl": "float (on-policy KL against BF16)",
+      "rollout_match": "float in [0.0, 1.0] (top-1 agreement on BF16 continuations)",
+      "heldout_ppl": "float (masked held-out perplexity, ignore_index=-100)",
+      "layers_quantized": "int (96 required for OLMoE-1B-7B)",
+      "layers_required": "int (96 for OLMoE-1B-7B)",
+      "effective_bpw": "float (4.25 mxfp4, 4.125 mxfp4_g64, 4.50 nvfp4)",
       "calib_runtime_s": "float",
-      "eval_runtime_s": "float",
+      "eval_runtime_s": "float (1.64s-2.42s on RTX PRO 6000)",
+      "artifact_mb": "float (~3400-3600 MB packed 4-bit safetensors)",
       "error": "string | null"
     }
   },
@@ -46,7 +51,7 @@
       "type": "function",
       "function": {
         "name": "read_file",
-        "description": "Read a file in the environment workspace (e.g., pipeline.py or quant_spec.py).",
+        "description": "Read a workspace file: README.md, quant_spec.py, pipeline.py, or evaluate_local.py.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -64,7 +69,7 @@
       "type": "function",
       "function": {
         "name": "write_file",
-        "description": "Write or overwrite a file in the RLVR workspace.",
+        "description": "Write or overwrite pipeline.py in the workspace.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -74,7 +79,7 @@
             },
             "content": {
               "type": "string",
-              "description": "Full file content."
+              "description": "Full Python source code."
             }
           },
           "required": ["path", "content"],
@@ -86,7 +91,7 @@
       "type": "function",
       "function": {
         "name": "submit_pipeline",
-        "description": "Submit pipeline.py for two-process grading against the frozen BF16 reference model.",
+        "description": "Submit pipeline.py for two-process safetensors grading against the frozen BF16 reference model.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -102,17 +107,19 @@
     }
   ],
   "verifier": {
-    "isolation_model": "Two-process data-only artifact: Process 1 (sandbox_worker) -> safetensors + manifest.json -> Process 2 (grader, zero agent code)",
-    "watchdog": "Parent SIGKILL on Process 1 if calib_timeout_s exceeded (default 300s); eval_timeout_s=180s",
-    "structural_enforcement": "Single-pass 4-bit packing (uint8 E2M1 nibbles + uint8 scales), 100% coverage of attention + 3D OlmoeExperts, untouched BF16 lm_head + 16 OlmoeTopKRouter layers, declarative O(K) online transforms <= max_transforms",
+    "isolation_model": "Two-process data-only artifact: Process 1 (env.sandbox_worker) -> safetensors + manifest.json -> Process 2 (env.grader, zero agent code)",
+    "watchdog": "Unstoppable parent SIGKILL on Process 1 if calib_timeout_s exceeded (default 300s); eval_timeout_s=180s",
+    "quantization_spec": "Official OCP MX v1.0 Section 6.3 E8M0 scale floor(log2(amax)) - 2 for MXFP4; E4M3 + FP32 global (clamped max=448.0) for NVFP4",
+    "structural_enforcement": "Physical uint8 4-bit E2M1 nibble packing + uint8 scales, 100% coverage of all 96 attention + 3D OlmoeExperts tensors, untouched BF16 lm_head + 16 OlmoeTopKRouter layers, declarative O(K) online transforms <= max_transforms",
     "bpw_limits": {
       "mxfp4_g32": 4.25,
       "mxfp4_g64": 4.125,
+      "mxfp4_g128": 4.0625,
       "nvfp4_g16": 4.5,
       "w4a8_mxfp4": 4.25
     },
-    "eval_mode": "KV-cached (use_cache=True) free-running autoregressive rollout KL + held-out masked PPL",
-    "reward_equation": "0.0 if any gate fails; 1.0 if KL <= tau_kl; exp(-beta * (KL - tau_kl)) if KL > tau_kl (beta=0.5, tau_kl=5.0 for 24-token rollout)"
+    "eval_mode": "Single-pass on-policy KL over cached BF16-generated continuations + held-out masked PPL (ignore_index=-100)",
+    "reward_equation": "0.0 if any validation gate fails; 1.0 if KL <= tau_kl; exp(-beta * (KL - tau_kl)) if KL > tau_kl (beta=50.0, task-specific calibrated tau_kl in env/tasks.json; canonical olmoe_mxfp4_g32_base tau_kl=0.1099)"
   },
   "security_regression_suite": {
     "status": "6/6 BLOCKED (verified on RTX PRO 6000 Blackwell via env/test_security.py)",
